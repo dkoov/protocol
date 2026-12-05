@@ -1,0 +1,52 @@
+package ru.protokol.app.navigation
+
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.serialization.Serializable
+import ru.protokol.app.R
+
+// Type-safe маршруты Navigation Compose
+
+@Serializable
+data object LoginRoute
+
+@Serializable
+data object RegisterRoute
+
+@Serializable
+data object HomeRoute
+
+@Serializable
+data object MeetingsRoute
+
+@Serializable
+data object TasksRoute
+
+@Serializable
+data object ProfileRoute
+
+@Serializable
+data object RecorderRoute
+
+@Serializable
+data class ProcessingRoute(val meetingId: String)
+
+@Serializable
+data class MeetingDetailsRoute(val meetingId: String)
+
+/** Вкладки нижней навигации. */
+enum class TopLevelDestination(
+    val route: Any,
+    val icon: ImageVector,
+    @StringRes val labelRes: Int,
+) {
+    HOME(HomeRoute, Icons.Rounded.Home, R.string.nav_home),
+    MEETINGS(MeetingsRoute, Icons.Rounded.Forum, R.string.nav_meetings),
+    TASKS(TasksRoute, Icons.Rounded.TaskAlt, R.string.nav_tasks),
+    PROFILE(ProfileRoute, Icons.Rounded.Person, R.string.nav_profile),
+}

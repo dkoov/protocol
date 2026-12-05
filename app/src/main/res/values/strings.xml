@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Протокол</string>
+
+    <!-- Общие -->
+    <string name="action_all">Все</string>
+    <string name="action_back">Назад</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_close">Закрыть</string>
+    <string name="coming_soon">Скоро будет</string>
+    <string name="date_today_at">Сегодня, %1$s</string>
+    <string name="date_yesterday_at">Вчера, %1$s</string>
+    <string name="duration_minutes">%1$d мин</string>
+    <string name="duration_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="percent">%1$d%%</string>
+
+    <!-- Нижняя навигация -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_meetings">Встречи</string>
+    <string name="nav_tasks">Задачи</string>
+    <string name="nav_profile">Профиль</string>
+
+    <!-- Вход / регистрация -->
+    <string name="login_title">Вход</string>
+    <string name="login_subtitle">Записывайте совещания — итоги, решения и задачи появятся сами</string>
+    <string name="field_name">Имя</string>
+    <string name="field_email">Email</string>
+    <string name="field_password">Пароль</string>
+    <string name="cd_show_password">Показать пароль</string>
+    <string name="cd_hide_password">Скрыть пароль</string>
+    <string name="forgot_password">Забыли пароль?</string>
+    <string name="action_login">Войти</string>
+    <string name="action_create_account">Создать аккаунт</string>
+    <string name="register_title">Регистрация</string>
+    <string name="register_subtitle">Создайте аккаунт, чтобы записывать и хранить встречи</string>
+    <string name="register_consent">Я соглашаюсь на обработку персональных данных в соответствии с политикой конфиденциальности</string>
+    <string name="action_register">Зарегистрироваться</string>
+    <string name="have_account">Уже есть аккаунт? Войти</string>
+    <string name="error_fill_fields">Заполните все поля</string>
+
+    <!-- Главная -->
+    <string name="home_start_recording">Начать запись</string>
+    <string name="home_upload_file">или загрузить файл</string>
+    <string name="home_recent_meetings">Недавние встречи</string>
+    <string name="home_no_meetings">Пока нет встреч — начните первую запись</string>
+    <string name="cd_profile">Профиль</string>
+    <string name="cd_start_recording">Начать запись встречи</string>
+
+    <!-- Встречи -->
+    <string name="meetings_title">Встречи</string>
+    <string name="meetings_search_hint">Поиск по встречам</string>
+    <string name="filter_all">Все</string>
+    <string name="filter_ready">Готовые</string>
+    <string name="filter_processing">В обработке</string>
+    <string name="group_today">Сегодня</string>
+    <string name="group_this_week">На этой неделе</string>
+    <string name="group_earlier">Раньше</string>
+    <string name="meetings_empty">Ничего не найдено</string>
+
+    <!-- Статусы -->
+    <string name="status_uploaded">Загружено</string>
+    <string name="status_transcribing">Расшифровка</string>
+    <string name="status_diarizing">Разделение</string>
+    <string name="status_summarizing">Итоги</string>
+    <string name="status_ready">Готово</string>
+    <string name="status_failed">Ошибка</string>
+
+    <!-- Запись -->
+    <string name="recorder_default_title">Новая встреча</string>
+    <string name="recorder_title_hint">Название встречи</string>
+    <string name="recorder_recording">Идёт запись</string>
+    <string name="recorder_paused">Запись на паузе</string>
+    <string name="recorder_mark">Метка</string>
+    <string name="recorder_finish">Завершить</string>
+    <string name="recorder_pause">Пауза</string>
+    <string name="recorder_resume">Продолжить</string>
+    <string name="recorder_marks_count">Меток: %1$d</string>
+
+    <!-- Обработка -->
+    <string name="processing_title">Обрабатываем запись</string>
+    <string name="processing_subtitle">Обычно это занимает пару минут. Можно свернуть приложение — пришлём уведомление.</string>
+    <string name="stage_upload">Загрузка</string>
+    <string name="stage_transcription">Расшифровка</string>
+    <string name="stage_diarization">Разделение по голосам</string>
+    <string name="stage_summary">Итоги</string>
+
+    <!-- Встреча -->
+    <string name="tab_summary">Итоги</string>
+    <string name="tab_transcript">Текст</string>
+    <string name="tab_tasks">Задачи</string>
+    <string name="section_summary">Резюме</string>
+    <string name="section_decisions">Решения</string>
+    <string name="section_tasks">Задачи</string>
+    <string name="section_participants">Участники</string>
+    <string name="action_share_protocol">Поделиться протоколом</string>
+    <string name="share_chooser_title">Отправить протокол</string>
+    <string name="rename_speaker_title">Переименовать спикера</string>
+    <string name="rename_speaker_hint">Имя спикера</string>
+    <string name="meeting_not_ready">Итоги появятся после обработки записи</string>
+    <string name="meeting_no_tasks">В этой встрече задач нет</string>
+    <string name="share_summary_header">Резюме:</string>
+    <string name="share_decisions_header">Решения:</string>
+    <string name="share_tasks_header">Задачи:</string>
+
+    <!-- Задачи -->
+    <string name="tasks_title">Задачи</string>
+    <string name="tasks_active">Активные</string>
+    <string name="tasks_done">Готовые</string>
+    <string name="tasks_empty_active">Все задачи выполнены 🎉</string>
+    <string name="tasks_empty_done">Выполненных задач пока нет</string>
+    <string name="task_due">до %1$s</string>
+
+    <!-- Профиль -->
+    <string name="profile_title">Профиль</string>
+    <string name="profile_minutes">Минуты в месяце</string>
+    <string name="profile_minutes_value">%1$d / %2$d</string>
+    <string name="profile_minutes_hint">Лимит обновится 1-го числа</string>
+    <string name="settings_header">Настройки</string>
+    <string name="settings_notifications">Уведомления</string>
+    <string name="settings_language">Язык расшифровки</string>
+    <string name="settings_audio_quality">Качество записи</string>
+    <string name="settings_storage">Хранение записей</string>
+    <string name="settings_privacy">Конфиденциальность</string>
+    <string name="settings_help">Помощь и поддержка</string>
+    <string name="action_logout">Выйти</string>
+    <string name="action_delete_account">Удалить аккаунт</string>
+    <string name="app_version">Версия %1$s</string>
+
+    <!-- Сервис записи -->
+    <string name="recording_channel_name">Запись встречи</string>
+    <string name="recording_notification_title">Идёт запись встречи</string>
+</resources>

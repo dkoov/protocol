@@ -1,0 +1,33 @@
+# Gradle
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Локальные настройки и секреты
+local.properties
+.env
+.env.*
+*.keystore
+*.jks
+keystore.properties
+google-services.json
+
+# Android Studio / IntelliJ — храним только общие настройки стиля кода
+.idea/*
+!.idea/codeStyles/
+!.idea/inspectionProfiles/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin
+.kotlin/
+
+# Прочее
+*.apk
+*.aab
+*.log
+.DS_Store
+HANDOFF.md

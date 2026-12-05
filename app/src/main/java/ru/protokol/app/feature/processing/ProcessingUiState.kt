@@ -1,0 +1,30 @@
+package ru.protokol.app.feature.processing
+
+import androidx.annotation.StringRes
+import ru.protokol.app.R
+import ru.protokol.app.domain.model.MeetingStatus
+
+/** Этапы обработки на экране и соответствующий им статус встречи. */
+enum class ProcessingStage(@StringRes val labelRes: Int, val status: MeetingStatus) {
+    UPLOAD(R.string.stage_upload, MeetingStatus.UPLOADED),
+    TRANSCRIPTION(R.string.stage_transcription, MeetingStatus.TRANSCRIBING),
+    DIARIZATION(R.string.stage_diarization, MeetingStatus.DIARIZING),
+    SUMMARY(R.string.stage_summary, MeetingStatus.SUMMARIZING),
+}
+
+enum class StageState { DONE, ACTIVE, PENDING }
+
+data class ProcessingUiState(
+    val meetingTitle: String = "",
+    /** Индекс текущего этапа; == size → всё готово. */
+    val currentStage: Int = 0,
+    /** Общий прогресс 0..1. */
+    val progress: Float = 0f,
+    val isDone: Boolean = false,
+) {
+    fun stateOf(stage: ProcessingStage): StageState = when {
+        stage.ordinal < currentStage -> StageState.DONE
+        stage.ordinal == currentStage -> StageState.ACTIVE
+        else -> StageState.PENDING
+    }
+}
