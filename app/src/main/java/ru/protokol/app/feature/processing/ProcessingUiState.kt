@@ -10,6 +10,17 @@ enum class ProcessingStage(@StringRes val labelRes: Int, val status: MeetingStat
     TRANSCRIPTION(R.string.stage_transcription, MeetingStatus.TRANSCRIBING),
     DIARIZATION(R.string.stage_diarization, MeetingStatus.DIARIZING),
     SUMMARY(R.string.stage_summary, MeetingStatus.SUMMARIZING),
+    ;
+
+    companion object {
+        /** Этап экрана для статуса с сервера; `uploading` и `uploaded` — это один этап «Загрузка». */
+        fun forStatus(status: MeetingStatus): ProcessingStage = when (status) {
+            MeetingStatus.UPLOADING, MeetingStatus.UPLOADED -> UPLOAD
+            MeetingStatus.TRANSCRIBING -> TRANSCRIPTION
+            MeetingStatus.DIARIZING -> DIARIZATION
+            MeetingStatus.SUMMARIZING, MeetingStatus.READY, MeetingStatus.FAILED -> SUMMARY
+        }
+    }
 }
 
 enum class StageState { DONE, ACTIVE, PENDING }

@@ -22,7 +22,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
-        // TODO: вынести адрес API в buildConfigField / flavors, когда появится сервер
+        // Адрес API. По умолчанию — локальный сервер из эмулятора (10.0.2.2 = localhost хоста).
+        // Для телефона в той же Wi-Fi-сети: ./gradlew assembleDebug -PapiBaseUrl=http://192.168.1.10:8000/v1/
+        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://10.0.2.2:8000/v1/"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {
@@ -42,6 +45,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -113,4 +117,7 @@ dependencies {
 
     // Background
     implementation(libs.androidx.work.runtime.ktx)
+
+    // Tests
+    testImplementation(libs.junit)
 }

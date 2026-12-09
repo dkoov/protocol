@@ -10,20 +10,33 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Настройки пользователя и токен сессии.
- * TODO: токен хранить зашифрованно (Tink / EncryptedFile), здесь — только заготовка.
+ * Настройки пользователя и токены сессии.
+ * TODO: токены хранить зашифрованно (Tink / EncryptedFile), сейчас — обычный DataStore.
  */
 @Singleton
 class UserPreferencesDataSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
-    val authToken: Flow<String?> = dataStore.data.map { it[Keys.AUTH_TOKEN] }
+    val accessToken: Flow<String?> = dataStore.data.map { it[Keys.ACCESS_TOKEN] }
+
+    val refreshToken: Flow<String?> = dataStore.data.map { it[Keys.REFRESH_TOKEN] }
+
+    /** true, если есть сохранённая сессия (решаем, показывать вход или главную). */
+    val isLoggedIn: Flow<Boolean> = refreshToken.map { it != null }
 
     val transcriptionLanguage: Flow<String> = dataStore.data.map { it[Keys.LANGUAGE] ?: "ru" }
 
-    suspend fun setAuthToken(token: String?) {
+    suspend fun setTokens(accessToken: String, refreshToken: String) {
         dataStore.edit { prefs ->
-            if (token == null) prefs.remove(Keys.AUTH_TOKEN) else prefs[Keys.AUTH_TOKEN] = token
+            prefs[Keys.ACCESS_TOKEN] = accessToken
+            prefs[Keys.REFRESH_TOKEN] = refreshToken
+        }
+    }
+
+    suspend fun clearSession() {
+        dataStore.edit { prefs ->
+            prefs.remove(Keys.ACCESS_TOKEN)
+            prefs.remove(Keys.REFRESH_TOKEN)
         }
     }
 
@@ -32,7 +45,8 @@ class UserPreferencesDataSource @Inject constructor(
     }
 
     private object Keys {
-        val AUTH_TOKEN = stringPreferencesKey("auth_token")
+        val ACCESS_TOKEN = stringPreferencesKey("access_token")
+        val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val LANGUAGE = stringPreferencesKey("transcription_language")
     }
 }
