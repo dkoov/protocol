@@ -31,3 +31,4 @@ captures/
 *.log
 .DS_Store
 HANDOFF.md
+.idea/
