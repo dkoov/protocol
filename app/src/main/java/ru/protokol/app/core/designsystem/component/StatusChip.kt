@@ -47,6 +47,7 @@ fun StatusChip(status: MeetingStatus, modifier: Modifier = Modifier) {
 }
 
 fun MeetingStatus.labelRes(): Int = when (this) {
+    MeetingStatus.UPLOADING -> R.string.status_uploading
     MeetingStatus.UPLOADED -> R.string.status_uploaded
     MeetingStatus.TRANSCRIBING -> R.string.status_transcribing
     MeetingStatus.DIARIZING -> R.string.status_diarizing

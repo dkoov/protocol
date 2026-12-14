@@ -1,27 +1,132 @@
 package ru.protokol.app.core.network
 
-import kotlinx.serialization.Serializable
+import okhttp3.MultipartBody
+import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
+import ru.protokol.app.core.network.dto.AuthResponseDto
+import ru.protokol.app.core.network.dto.CreateMeetingRequest
+import ru.protokol.app.core.network.dto.LoginRequest
+import ru.protokol.app.core.network.dto.MeetingDto
+import ru.protokol.app.core.network.dto.MeetingPageDto
+import ru.protokol.app.core.network.dto.MeetingStatusResponseDto
+import ru.protokol.app.core.network.dto.RefreshRequest
+import ru.protokol.app.core.network.dto.RegisterRequest
+import ru.protokol.app.core.network.dto.RenameSpeakerRequest
+import ru.protokol.app.core.network.dto.SpeakerDto
+import ru.protokol.app.core.network.dto.TaskDto
+import ru.protokol.app.core.network.dto.TaskInputRequest
+import ru.protokol.app.core.network.dto.TaskListDto
+import ru.protokol.app.core.network.dto.TaskPageDto
+import ru.protokol.app.core.network.dto.TaskPatchRequest
+import ru.protokol.app.core.network.dto.TokenPairDto
+import ru.protokol.app.core.network.dto.TranscriptDto
+import ru.protokol.app.core.network.dto.UpdateMeetingRequest
+import ru.protokol.app.core.network.dto.UserDto
 
 /**
- * Описание API сервера. Сейчас нигде не вызывается — приложение работает на fake-репозиториях.
- * TODO: согласовать контракт с бэкендом (загрузка аудио multipart, статусы обработки, авторизация).
+ * Клиент к серверу «Протокол». Один в один повторяет `openapi.yaml` из корня репозитория.
+ * Токен подставляет [AuthInterceptor], просроченный access-токен обновляет [TokenAuthenticator].
+ * Ошибки сервера приходят как [retrofit2.HttpException]; тело разбирается через [ApiException.from].
  */
 interface ProtokolApi {
 
+    // ------------------------------------------------------------ auth
+
+    @POST("auth/register")
+    suspend fun register(@Body body: RegisterRequest): AuthResponseDto
+
+    @POST("auth/login")
+    suspend fun login(@Body body: LoginRequest): AuthResponseDto
+
+    @POST("auth/refresh")
+    suspend fun refresh(@Body body: RefreshRequest): TokenPairDto
+
+    @POST("auth/logout")
+    suspend fun logout(@Body body: RefreshRequest)
+
+    // ------------------------------------------------------------ users
+
+    @GET("users/me")
+    suspend fun getMe(): UserDto
+
+    @DELETE("users/me")
+    suspend fun deleteMe()
+
+    // ------------------------------------------------------------ meetings
+
+    /** @param status `ready` | `processing` | `failed` или null — все. */
     @GET("meetings")
-    suspend fun getMeetings(): List<MeetingDto>
+    suspend fun getMeetings(
+        @Query("status") status: String? = null,
+        @Query("q") query: String? = null,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int? = null,
+    ): MeetingPageDto
 
-    @GET("meetings/{id}")
-    suspend fun getMeeting(@Path("id") id: String): MeetingDto
+    @POST("meetings")
+    suspend fun createMeeting(@Body body: CreateMeetingRequest): MeetingDto
+
+    @GET("meetings/{meetingId}")
+    suspend fun getMeeting(@Path("meetingId") meetingId: String): MeetingDto
+
+    @PATCH("meetings/{meetingId}")
+    suspend fun updateMeeting(@Path("meetingId") meetingId: String, @Body body: UpdateMeetingRequest): MeetingDto
+
+    @DELETE("meetings/{meetingId}")
+    suspend fun deleteMeeting(@Path("meetingId") meetingId: String)
+
+    /** Часть `file` — аудио с content-type `audio/mp4`, `audio/ogg` или `audio/wav`. */
+    @Multipart
+    @POST("meetings/{meetingId}/audio")
+    suspend fun uploadAudio(
+        @Path("meetingId") meetingId: String,
+        @Part file: MultipartBody.Part,
+    ): MeetingStatusResponseDto
+
+    @GET("meetings/{meetingId}/status")
+    suspend fun getMeetingStatus(@Path("meetingId") meetingId: String): MeetingStatusResponseDto
+
+    // ------------------------------------------------------------ transcript
+
+    @GET("meetings/{meetingId}/transcript")
+    suspend fun getTranscript(
+        @Path("meetingId") meetingId: String,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int? = null,
+    ): TranscriptDto
+
+    @PATCH("meetings/{meetingId}/speakers/{speakerId}")
+    suspend fun renameSpeaker(
+        @Path("meetingId") meetingId: String,
+        @Path("speakerId") speakerId: String,
+        @Body body: RenameSpeakerRequest,
+    ): SpeakerDto
+
+    // ------------------------------------------------------------ tasks
+
+    @GET("tasks")
+    suspend fun getTasks(
+        @Query("done") done: Boolean? = null,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int? = null,
+    ): TaskPageDto
+
+    @GET("meetings/{meetingId}/tasks")
+    suspend fun getMeetingTasks(@Path("meetingId") meetingId: String): TaskListDto
+
+    @POST("meetings/{meetingId}/tasks")
+    suspend fun createTask(@Path("meetingId") meetingId: String, @Body body: TaskInputRequest): TaskDto
+
+    @PATCH("tasks/{taskId}")
+    suspend fun updateTask(@Path("taskId") taskId: String, @Body body: TaskPatchRequest): TaskDto
+
+    @DELETE("tasks/{taskId}")
+    suspend fun deleteTask(@Path("taskId") taskId: String)
 }
-
-@Serializable
-data class MeetingDto(
-    val id: String,
-    val title: String,
-    val startedAt: String,
-    val durationSec: Int,
-    val status: String,
-)

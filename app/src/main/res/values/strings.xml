@@ -59,6 +59,7 @@
     <string name="meetings_empty">Ничего не найдено</string>
 
     <!-- Статусы -->
+    <string name="status_uploading">Загрузка</string>
     <string name="status_uploaded">Загружено</string>
     <string name="status_transcribing">Расшифровка</string>
     <string name="status_diarizing">Разделение</string>

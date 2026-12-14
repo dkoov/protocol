@@ -3,8 +3,10 @@ package ru.protokol.app.domain.model
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** Этапы серверной обработки записи. */
+/** Этапы жизни встречи. Значения совпадают с enum в openapi.yaml (на сервере — snake_case). */
 enum class MeetingStatus {
+    /** Встреча создана, файл ещё не загружен на сервер. */
+    UPLOADING,
     UPLOADED,
     TRANSCRIBING,
     DIARIZING,
@@ -13,7 +15,7 @@ enum class MeetingStatus {
     FAILED;
 
     val isProcessing: Boolean
-        get() = this == UPLOADED || this == TRANSCRIBING || this == DIARIZING || this == SUMMARIZING
+        get() = this != READY && this != FAILED
 }
 
 /** Участник встречи, выделенный диаризацией. [colorIndex] — индекс в палитре спикеров. */

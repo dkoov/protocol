@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug-сборка ходит на локальный сервер по http. В release этого атрибута нет. -->
+    <application android:usesCleartextTraffic="true" />
+
+</manifest>
