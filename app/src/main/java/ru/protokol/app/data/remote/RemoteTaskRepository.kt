@@ -50,6 +50,15 @@ class RemoteTaskRepository @Inject constructor(
             .onFailure { tasks.update { it.orEmpty() + (taskId to before) } }
     }
 
+    override suspend fun refreshForMeeting(meetingId: String): Result<Unit> =
+        runApi { api.getMeetingTasks(meetingId) }.map { page ->
+            val fresh = page.items.map { it.toDomain() }
+            // Задачи встречи заменяем целиком: удалённые сервером при пересчёте не должны остаться в кэше.
+            tasks.update { current ->
+                current.orEmpty().filterValues { it.meetingId != meetingId } + fresh.associateBy { it.id }
+            }
+        }
+
     override suspend fun clearLocal() {
         tasks.value = null
     }

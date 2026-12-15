@@ -38,6 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import android.Manifest
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.AttachFile
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -94,8 +96,13 @@ fun RecorderScreen(
         permissionLauncher.launch(permissions.toTypedArray())
     }
 
+    val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        viewModel.onDocumentPicked(uri)
+    }
+
     RecorderContent(
         state = state,
+        onAttachDocument = { pickDocument.launch("*/*") },
         onClose = {
             viewModel.onCancel()
             onClose()
@@ -110,6 +117,7 @@ fun RecorderScreen(
 @Composable
 private fun RecorderContent(
     state: RecorderUiState,
+    onAttachDocument: () -> Unit,
     onClose: () -> Unit,
     onTitleChange: (String) -> Unit,
     onMark: () -> Unit,
@@ -173,6 +181,18 @@ private fun RecorderContent(
                 stringResource(R.string.recorder_marks_count, state.marks.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = ProtokolTheme.colors.textSecondary,
+            )
+        }
+        TextButton(onClick = onAttachDocument, enabled = !state.isFinishing) {
+            Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                if (state.documentNames.isEmpty()) {
+                    stringResource(R.string.recorder_add_document)
+                } else {
+                    stringResource(R.string.recorder_documents, state.documentNames.size)
+                },
+                style = MaterialTheme.typography.labelLarge,
             )
         }
         Spacer(Modifier.height(32.dp))
@@ -323,7 +343,7 @@ private fun RecorderPreview() {
                 marks = listOf(1000, 2000),
                 amplitudes = List(48) { ((it * 37) % 100) / 100f },
             ),
-            onClose = {}, onTitleChange = {}, onMark = {}, onFinish = {}, onTogglePause = {},
+            onAttachDocument = {}, onClose = {}, onTitleChange = {}, onMark = {}, onFinish = {}, onTogglePause = {},
         )
     }
 }

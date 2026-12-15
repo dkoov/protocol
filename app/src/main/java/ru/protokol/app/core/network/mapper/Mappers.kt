@@ -1,6 +1,7 @@
 package ru.protokol.app.core.network.mapper
 
 import ru.protokol.app.core.network.dto.MeetingCardDto
+import ru.protokol.app.core.network.dto.MeetingDocumentDto
 import ru.protokol.app.core.network.dto.MeetingDto
 import ru.protokol.app.core.network.dto.MeetingStatusDto
 import ru.protokol.app.core.network.dto.SegmentDto
@@ -9,10 +10,12 @@ import ru.protokol.app.core.network.dto.SummaryDto
 import ru.protokol.app.core.network.dto.TaskDto
 import ru.protokol.app.core.network.dto.UserDto
 import ru.protokol.app.domain.model.Meeting
+import ru.protokol.app.domain.model.MeetingDocument
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.model.Segment
 import ru.protokol.app.domain.model.Speaker
 import ru.protokol.app.domain.model.Summary
+import ru.protokol.app.domain.model.SummaryTopic
 import ru.protokol.app.domain.model.Task
 import ru.protokol.app.domain.model.User
 import java.time.Instant
@@ -46,7 +49,13 @@ fun UserDto.toDomain(): User = User(
 
 fun SpeakerDto.toDomain(): Speaker = Speaker(id = id, name = name, colorIndex = colorIndex)
 
-fun SummaryDto.toDomain(): Summary = Summary(overview = overview, decisions = decisions)
+fun SummaryDto.toDomain(): Summary = Summary(
+    overview = overview,
+    decisions = decisions,
+    topics = topics.map { SummaryTopic(title = it.title, summary = it.summary) },
+)
+
+fun MeetingDocumentDto.toDomain(): MeetingDocument = MeetingDocument(id = id, filename = filename, charCount = charCount)
 
 fun SegmentDto.toDomain(): Segment = Segment(id = id, speakerId = speakerId, startMs = startMs, text = text)
 
@@ -68,6 +77,7 @@ fun MeetingDto.toDomain(segments: List<Segment> = emptyList()): Meeting = Meetin
     speakers = speakers.map { it.toDomain() },
     segments = segments,
     summary = summary?.toDomain(),
+    error = error,
 )
 
 fun TaskDto.toDomain(): Task = Task(

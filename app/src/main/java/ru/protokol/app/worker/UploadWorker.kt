@@ -34,7 +34,12 @@ class UploadWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val meetingId = inputData.getString(KEY_MEETING_ID) ?: return Result.failure()
         val result = meetingRepository.uploadAudio(meetingId)
-        val error = result.exceptionOrNull() ?: return Result.success()
+        val error = result.exceptionOrNull()
+        if (error == null) {
+            // Файл на сервере — дальше следим за обработкой, чтобы сообщить о готовности.
+            ProcessingWatchWorker.enqueue(applicationContext, meetingId)
+            return Result.success()
+        }
         val retryable = error is IOException && (error !is ApiException || error.httpCode >= 500)
         return if (retryable && runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
     }

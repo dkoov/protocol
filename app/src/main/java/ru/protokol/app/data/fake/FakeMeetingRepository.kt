@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.Meeting
+import ru.protokol.app.domain.model.MeetingDocument
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.model.ProcessingProgress
 import ru.protokol.app.domain.repository.MeetingRepository
@@ -28,6 +30,7 @@ private const val STEP_MS = 140L
 class FakeMeetingRepository @Inject constructor() : MeetingRepository {
 
     private val meetings = MutableStateFlow(FakeData.meetings())
+    private val documents = MutableStateFlow<Map<String, List<MeetingDocument>>>(emptyMap())
 
     override fun observeMeetings(): Flow<List<Meeting>> =
         meetings.asStateFlow().map { list -> list.sortedByDescending { it.startedAt } }
@@ -58,6 +61,26 @@ class FakeMeetingRepository @Inject constructor() : MeetingRepository {
     }
 
     override fun observeProcessing(id: String): Flow<ProcessingProgress> = flow {
+        if (meetings.value.firstOrNull { it.id == id }?.status == MeetingStatus.SUMMARIZING) {
+            // Пересчёт итогов: только последний этап, и в решениях появляются документы.
+            repeat(STEPS_PER_STAGE) { step ->
+                emit(ProcessingProgress(MeetingStatus.SUMMARIZING, step.toFloat() / STEPS_PER_STAGE))
+                delay(STEP_MS)
+            }
+            val docs = documents.value[id].orEmpty()
+            meetings.update { list ->
+                list.map { m ->
+                    if (m.id != id) return@map m
+                    val summary = m.summary ?: return@map m.copy(status = MeetingStatus.READY)
+                    val extra = if (docs.isEmpty()) emptyList()
+                    else listOf("Учесть приложенные документы: " + docs.joinToString { "«${it.filename}»" })
+                    val base = summary.decisions.filterNot { it.startsWith("Учесть приложенные документы") }
+                    m.copy(status = MeetingStatus.READY, summary = summary.copy(decisions = base + extra))
+                }
+            }
+            emit(ProcessingProgress(MeetingStatus.READY, 1f))
+            return@flow
+        }
         val stages = listOf(
             MeetingStatus.UPLOADED,
             MeetingStatus.TRANSCRIBING,
@@ -82,6 +105,32 @@ class FakeMeetingRepository @Inject constructor() : MeetingRepository {
                 meeting.copy(speakers = meeting.speakers.map { if (it.id == speakerId) it.copy(name = newName) else it })
             }
         }
+        return Result.success(Unit)
+    }
+
+    override suspend fun fetchProcessing(id: String): Result<ProcessingProgress> {
+        val status = meetings.value.firstOrNull { it.id == id }?.status ?: MeetingStatus.FAILED
+        return Result.success(ProcessingProgress(status, if (status == MeetingStatus.READY) 1f else 0f))
+    }
+
+    override fun observeDocuments(meetingId: String): Flow<List<MeetingDocument>> =
+        documents.map { it[meetingId].orEmpty() }
+
+    override suspend fun addDocument(meetingId: String, file: LocalFile): Result<Unit> {
+        val size = File(file.path).length().toInt()
+        File(file.path).delete()
+        val doc = MeetingDocument(UUID.randomUUID().toString(), file.displayName, size)
+        documents.update { it + (meetingId to it[meetingId].orEmpty() + doc) }
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteDocument(meetingId: String, documentId: String): Result<Unit> {
+        documents.update { map -> map + (meetingId to map[meetingId].orEmpty().filterNot { it.id == documentId }) }
+        return Result.success(Unit)
+    }
+
+    override suspend fun resummarize(meetingId: String): Result<Unit> {
+        setStatus(meetingId, MeetingStatus.SUMMARIZING)
         return Result.success(Unit)
     }
 

@@ -25,7 +25,9 @@ import ru.protokol.app.core.network.mapper.parseLocalDateTime
 import ru.protokol.app.core.network.mapper.toDomain
 import ru.protokol.app.core.network.mapper.toIsoUtc
 import ru.protokol.app.core.network.runApi
+import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.Meeting
+import ru.protokol.app.domain.model.MeetingDocument
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.model.ProcessingProgress
 import ru.protokol.app.domain.model.Segment
@@ -53,6 +55,9 @@ class RemoteMeetingRepository @Inject constructor(
 
     /** Полные встречи, которые уже открывали: id → встреча с итогами и репликами. */
     private val details = MutableStateFlow<Map<String, Meeting>>(emptyMap())
+
+    /** Документы встреч: id встречи → список. */
+    private val documents = MutableStateFlow<Map<String, List<MeetingDocument>>>(emptyMap())
 
     override fun observeMeetings(): Flow<List<Meeting>> = channelFlow {
         launch { refreshMeetings() }
@@ -166,8 +171,47 @@ class RemoteMeetingRepository @Inject constructor(
             }
         }
 
+    override suspend fun fetchProcessing(id: String): Result<ProcessingProgress> =
+        runApi { api.getMeetingStatus(id) }.map { response ->
+            val status = response.status.toDomain()
+            dao.updateStatus(id, status.name)
+            if (status == MeetingStatus.READY) loadDetails(id)
+            ProcessingProgress(status, response.progress, response.error)
+        }
+
+    override fun observeDocuments(meetingId: String): Flow<List<MeetingDocument>> = channelFlow {
+        launch {
+            runApi { api.getDocuments(meetingId) }
+                .onSuccess { page -> documents.update { it + (meetingId to page.items.map { d -> d.toDomain() }) } }
+        }
+        documents.map { it[meetingId].orEmpty() }.collect { send(it) }
+    }
+
+    override suspend fun addDocument(meetingId: String, file: LocalFile): Result<Unit> {
+        val local = File(file.path)
+        val part = MultipartBody.Part.createFormData(
+            name = "file",
+            filename = file.displayName,
+            body = local.asRequestBody(documentMimeType(file).toMediaType()),
+        )
+        return runApi { api.uploadDocument(meetingId, part) }
+            .map { dto -> documents.update { it + (meetingId to it[meetingId].orEmpty() + dto.toDomain()) } }
+            .also { local.delete() }
+    }
+
+    override suspend fun deleteDocument(meetingId: String, documentId: String): Result<Unit> =
+        runApi { api.deleteDocument(meetingId, documentId) }.map {
+            documents.update { map -> map + (meetingId to map[meetingId].orEmpty().filterNot { it.id == documentId }) }
+        }
+
+    override suspend fun resummarize(meetingId: String): Result<Unit> =
+        runApi { api.resummarize(meetingId) }.map { response ->
+            dao.updateStatus(meetingId, response.status.toDomain().name)
+        }
+
     override suspend fun clearLocal() {
         details.value = emptyMap()
+        documents.value = emptyMap()
         dao.getAll().mapNotNull { it.localAudioPath }.forEach { File(it).delete() }
         dao.deleteAll()
     }
@@ -213,6 +257,15 @@ private fun MeetingEntity.toDomain() = Meeting(
 )
 
 private fun LocalDateTime.toEpochMs(): Long = atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+/** Сервер определяет формат по расширению или типу; системный тип у Word-файлов бывает пустым. */
+private fun documentMimeType(file: LocalFile): String = when (file.displayName.substringAfterLast('.').lowercase()) {
+    "pdf" -> "application/pdf"
+    "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    "txt" -> "text/plain"
+    "md" -> "text/markdown"
+    else -> file.mimeType
+}
 
 private fun mimeTypeOf(file: File): String = when (file.extension.lowercase()) {
     "ogg", "opus" -> "audio/ogg"

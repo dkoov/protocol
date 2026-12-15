@@ -5,6 +5,7 @@ import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.model.Segment
 import ru.protokol.app.domain.model.Speaker
 import ru.protokol.app.domain.model.Summary
+import ru.protokol.app.domain.model.SummaryTopic
 import ru.protokol.app.domain.model.Task
 import ru.protokol.app.domain.model.User
 import java.time.LocalDate
@@ -48,6 +49,15 @@ internal object FakeData {
                     "КП для «Альфы» отправляем до четверга, без согласования скидки свыше 10%",
                     "Повторные звонки по зависшим сделкам — до пятницы",
                     "Еженедельный отчёт по воронке переносим на понедельник, 9:30",
+                ),
+                topics = listOf(
+                    SummaryTopic("Воронка за неделю", "Двенадцать встреч, КП отправлено по пяти, конверсия выросла до 38%."),
+                    SummaryTopic(
+                        "Сделка с «Альфой»",
+                        "Клиент просит скидку 15%. Больше 10% без согласования с финансами давать нельзя, " +
+                            "Олег отправит обновлённое КП до четверга.",
+                    ),
+                    SummaryTopic("Зависшие сделки", "«Вектор» молчит вторую неделю — Мария обзвонит до пятницы."),
                 ),
             ),
         ),
@@ -122,6 +132,10 @@ internal object FakeData {
         Summary(
             overview = "Короткий статус: работы идут по плану, блокер — цифры от бухгалтерии.",
             decisions = listOf("Отчёт отправляем в четверг после получения цифр"),
+            topics = listOf(
+                SummaryTopic("Статус работ", "По плану, ждём финальные цифры от бухгалтерии."),
+                SummaryTopic("Отчёт", "Цифры — до среды, отчёт уходит в четверг."),
+            ),
         ),
     )
 

@@ -33,10 +33,30 @@ data class Segment(
     val text: String,
 )
 
-/** Итоги встречи. */
+/** Итоги встречи: краткое резюме, решения и подробный протокол по темам. */
 data class Summary(
     val overview: String,
     val decisions: List<String>,
+    val topics: List<SummaryTopic> = emptyList(),
+)
+
+data class SummaryTopic(
+    val title: String,
+    val summary: String,
+)
+
+/** Документ к встрече (регламент, договор, ТЗ), на который опирается нейросеть. */
+data class MeetingDocument(
+    val id: String,
+    val filename: String,
+    val charCount: Int,
+)
+
+/** Файл, выбранный пользователем и скопированный в память приложения. */
+data class LocalFile(
+    val path: String,
+    val displayName: String,
+    val mimeType: String,
 )
 
 /** Задача, извлечённая из встречи. */
@@ -59,6 +79,8 @@ data class Meeting(
     val speakers: List<Speaker> = emptyList(),
     val segments: List<Segment> = emptyList(),
     val summary: Summary? = null,
+    /** Причина сбоя обработки или неудачного пересчёта итогов. */
+    val error: String? = null,
 )
 
 /** Текущий пользователь и его тариф. */

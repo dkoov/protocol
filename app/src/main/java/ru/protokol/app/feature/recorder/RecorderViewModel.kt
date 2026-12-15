@@ -1,6 +1,8 @@
 package ru.protokol.app.feature.recorder
 
 import android.content.Context
+import android.net.Uri
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,8 +15,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.protokol.app.R
+import ru.protokol.app.core.files.LocalFiles
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
+import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.repository.MeetingRepository
 import ru.protokol.app.service.RecordedAudio
 import ru.protokol.app.service.RecordingController
@@ -34,6 +38,7 @@ class RecorderViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val recorder: RecordingController,
     private val meetingRepository: MeetingRepository,
+    private val localFiles: LocalFiles,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecorderUiState(amplitudes = List(WAVE_BARS) { 0.05f }))
@@ -42,6 +47,7 @@ class RecorderViewModel @Inject constructor(
     /** Готовый файл, для которого не удалось создать встречу (нет сети) — для повтора. */
     private var pending: RecordedAudio? = null
     private var finished = false
+    private val documents = mutableListOf<LocalFile>()
 
     init {
         viewModelScope.launch {
@@ -80,6 +86,19 @@ class RecorderViewModel @Inject constructor(
 
     fun onMark() = _uiState.update { it.copy(marks = it.marks + it.elapsedMs) }
 
+    /** Документ к встрече можно выбрать до записи и прямо во время неё. */
+    fun onDocumentPicked(uri: Uri?) {
+        if (uri == null) return
+        viewModelScope.launch {
+            runCatching { localFiles.importDocument(uri) }
+                .onSuccess { file ->
+                    documents += file
+                    _uiState.update { it.copy(documentNames = documents.map { d -> d.displayName }) }
+                }
+                .onFailure { e -> _uiState.update { it.copy(error = e.toUiMessage()) } }
+        }
+    }
+
     fun onFinish(defaultTitle: String) {
         if (_uiState.value.isFinishing) return
         _uiState.update { it.copy(isFinishing = true, error = null, canRetry = false) }
@@ -99,6 +118,12 @@ class RecorderViewModel @Inject constructor(
             ).onSuccess { id ->
                 pending = null
                 finished = true
+                // Документы отправляем до аудио: обработка начнётся, когда загрузится запись, и уже их увидит.
+                val failed = documents.count { doc -> meetingRepository.addDocument(id, doc).isFailure }
+                documents.clear()
+                if (failed > 0) {
+                    Toast.makeText(context, R.string.error_documents_upload, Toast.LENGTH_LONG).show()
+                }
                 UploadWorker.enqueue(context, id)
                 _uiState.update { it.copy(finishedMeetingId = id) }
             }.onFailure { e ->
@@ -115,6 +140,8 @@ class RecorderViewModel @Inject constructor(
             recorder.cancel()
             pending?.let { java.io.File(it.path).delete() }
             pending = null
+            documents.forEach { java.io.File(it.path).delete() }
+            documents.clear()
         }
     }
 

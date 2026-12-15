@@ -1,10 +1,13 @@
 package ru.protokol.app.feature.meetingdetails
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,17 +15,23 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.protokol.app.core.files.LocalFiles
+import ru.protokol.app.core.ui.UiMessage
+import ru.protokol.app.core.ui.toUiMessage
 import ru.protokol.app.domain.model.Speaker
 import ru.protokol.app.domain.repository.MeetingRepository
 import ru.protokol.app.domain.repository.TaskRepository
 import ru.protokol.app.navigation.MeetingDetailsRoute
+import ru.protokol.app.worker.ProcessingWatchWorker
 import javax.inject.Inject
 
 @HiltViewModel
 class MeetingDetailsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val meetingRepository: MeetingRepository,
     private val taskRepository: TaskRepository,
+    private val localFiles: LocalFiles,
 ) : ViewModel() {
 
     private val meetingId = savedStateHandle.toRoute<MeetingDetailsRoute>().meetingId
@@ -30,6 +39,8 @@ class MeetingDetailsViewModel @Inject constructor(
     private data class LocalState(
         val tab: MeetingTab = MeetingTab.SUMMARY,
         val renaming: Speaker? = null,
+        val addingDocument: Boolean = false,
+        val message: UiMessage? = null,
     )
 
     private val local = MutableStateFlow(LocalState())
@@ -37,14 +48,18 @@ class MeetingDetailsViewModel @Inject constructor(
     val uiState: StateFlow<MeetingDetailsUiState> = combine(
         meetingRepository.observeMeeting(meetingId),
         taskRepository.observeTasksForMeeting(meetingId),
+        meetingRepository.observeDocuments(meetingId),
         local,
-    ) { meeting, tasks, l ->
+    ) { meeting, tasks, documents, l ->
         MeetingDetailsUiState(
             meeting = meeting,
             tasks = tasks,
             selectedTab = l.tab,
             renamingSpeaker = l.renaming,
             isLoading = false,
+            documents = documents,
+            isAddingDocument = l.addingDocument,
+            message = l.message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeetingDetailsUiState())
 
@@ -59,12 +74,46 @@ class MeetingDetailsViewModel @Inject constructor(
         local.update { it.copy(renaming = null) }
         if (newName.isBlank() || newName == speaker.name) return
         viewModelScope.launch {
-            // TODO: отправить переименование на сервер
             meetingRepository.renameSpeaker(meetingId, speaker.id, newName.trim())
+                .onFailure { e -> local.update { it.copy(message = e.toUiMessage()) } }
         }
     }
 
     fun onTaskCheckedChange(taskId: String, isDone: Boolean) {
         viewModelScope.launch { taskRepository.setDone(taskId, isDone) }
     }
+
+    fun onDocumentPicked(uri: Uri?) {
+        if (uri == null) return
+        local.update { it.copy(addingDocument = true) }
+        viewModelScope.launch {
+            val result = runCatching { localFiles.importDocument(uri) }
+                .mapCatching { file -> meetingRepository.addDocument(meetingId, file).getOrThrow() }
+            local.update {
+                it.copy(addingDocument = false, message = result.exceptionOrNull()?.toUiMessage())
+            }
+        }
+    }
+
+    fun onDocumentRemove(documentId: String) {
+        viewModelScope.launch {
+            meetingRepository.deleteDocument(meetingId, documentId)
+                .onFailure { e -> local.update { it.copy(message = e.toUiMessage()) } }
+        }
+    }
+
+    /** Пересчёт итогов: сервер заново читает расшифровку вместе с документами. */
+    fun onResummarize() {
+        viewModelScope.launch {
+            meetingRepository.resummarize(meetingId)
+                .onSuccess {
+                    ProcessingWatchWorker.enqueue(context, meetingId)
+                    meetingRepository.observeProcessing(meetingId).collect { }
+                    taskRepository.refreshForMeeting(meetingId)
+                }
+                .onFailure { e -> local.update { it.copy(message = e.toUiMessage()) } }
+        }
+    }
+
+    fun onMessageShown() = local.update { it.copy(message = null) }
 }

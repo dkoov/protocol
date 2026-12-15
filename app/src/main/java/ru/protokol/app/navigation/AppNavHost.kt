@@ -41,12 +41,22 @@ import ru.protokol.app.feature.tasks.TasksScreen
 @Composable
 fun AppNavHost(
     isLoggedIn: Boolean,
+    openMeetingId: String? = null,
+    onMeetingOpened: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     // Стартовый экран выбирается один раз, при первом показе.
     val startDestination = remember { if (isLoggedIn) HomeRoute else LoginRoute }
+
+    // Пришли из уведомления — открываем встречу поверх текущего экрана.
+    LaunchedEffect(openMeetingId, isLoggedIn, currentDestination) {
+        if (openMeetingId != null && isLoggedIn && currentDestination != null) {
+            navController.navigate(MeetingDetailsRoute(openMeetingId)) { launchSingleTop = true }
+            onMeetingOpened()
+        }
+    }
 
     // Сессия закончилась (выход или сервер отозвал токены) — возвращаемся на вход.
     LaunchedEffect(isLoggedIn) {
@@ -101,6 +111,7 @@ fun AppNavHost(
                     onMeetingClick = { navController.navigate(MeetingDetailsRoute(it)) },
                     onAllMeetings = { navController.navigateToTopLevel(TopLevelDestination.MEETINGS) },
                     onProfileClick = { navController.navigateToTopLevel(TopLevelDestination.PROFILE) },
+                    onImported = { meetingId -> navController.navigate(ProcessingRoute(meetingId)) },
                 )
             }
             composable<MeetingsRoute> {
