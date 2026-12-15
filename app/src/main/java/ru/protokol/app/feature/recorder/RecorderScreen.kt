@@ -37,6 +37,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import ru.protokol.app.core.ui.asString
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,10 +82,24 @@ fun RecorderScreen(
         }
     }
 
-    // TODO: запросить RECORD_AUDIO и POST_NOTIFICATIONS перед стартом записи
+    // Микрофон обязателен; уведомления нужны, чтобы видеть запись в шторке (Android 13+).
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result -> viewModel.onPermissionResult(result[Manifest.permission.RECORD_AUDIO] == true) }
+    LaunchedEffect(Unit) {
+        val permissions = buildList {
+            add(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permissionLauncher.launch(permissions.toTypedArray())
+    }
+
     RecorderContent(
         state = state,
-        onClose = onClose,
+        onClose = {
+            viewModel.onCancel()
+            onClose()
+        },
         onTitleChange = viewModel::onTitleChange,
         onMark = viewModel::onMark,
         onFinish = { viewModel.onFinish(defaultTitle) },
@@ -141,7 +160,8 @@ private fun RecorderContent(
 
         Spacer(Modifier.weight(1f))
 
-        RecordingIndicator(isPaused = state.isPaused)
+        // Запись остановлена (например, «Завершить» без сети) — не мигаем и честно пишем, что она сохранена.
+        RecordingIndicator(isPaused = state.isPaused, isStopped = !state.isRecording && state.elapsedMs > 0)
         Spacer(Modifier.height(12.dp))
         Text(
             text = formatTimer(state.elapsedSec),
@@ -164,6 +184,15 @@ private fun RecorderContent(
                 .height(96.dp)
                 .padding(horizontal = Dimens.ScreenPadding),
         )
+        state.error?.let {
+            Text(
+                it.asString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
+            )
+        }
 
         Spacer(Modifier.weight(1.3f))
 
@@ -200,7 +229,8 @@ private fun RecorderContent(
 }
 
 @Composable
-private fun RecordingIndicator(isPaused: Boolean) {
+private fun RecordingIndicator(isPaused: Boolean, isStopped: Boolean = false) {
+    val still = isPaused || isStopped
     val transition = rememberInfiniteTransition(label = "blink")
     val blink by transition.animateFloat(
         initialValue = 1f,
@@ -212,15 +242,21 @@ private fun RecordingIndicator(isPaused: Boolean) {
         Box(
             Modifier
                 .size(8.dp)
-                .alpha(if (isPaused) 1f else blink)
+                .alpha(if (still) 1f else blink)
                 .background(
-                    if (isPaused) ProtokolTheme.colors.textSecondary else ProtokolTheme.colors.recording,
+                    if (still) ProtokolTheme.colors.textSecondary else ProtokolTheme.colors.recording,
                     CircleShape,
                 ),
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            stringResource(if (isPaused) R.string.recorder_paused else R.string.recorder_recording),
+            stringResource(
+                when {
+                    isStopped -> R.string.recorder_stopped
+                    isPaused -> R.string.recorder_paused
+                    else -> R.string.recorder_recording
+                },
+            ),
             style = MaterialTheme.typography.labelLarge,
             color = ProtokolTheme.colors.textSecondary,
         )

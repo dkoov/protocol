@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import ru.protokol.app.core.ui.asString
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.component.PrimaryButton
@@ -127,8 +128,8 @@ private fun RegisterContent(
                     color = ProtokolTheme.colors.textSecondary,
                 )
             }
-            state.errorRes?.let {
-                Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            state.error?.let {
+                Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(20.dp))
             PrimaryButton(

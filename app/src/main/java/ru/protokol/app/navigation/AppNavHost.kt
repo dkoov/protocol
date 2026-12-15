@@ -13,6 +13,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,9 +39,25 @@ import ru.protokol.app.feature.recorder.RecorderScreen
 import ru.protokol.app.feature.tasks.TasksScreen
 
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    isLoggedIn: Boolean,
+    navController: NavHostController = rememberNavController(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    // Стартовый экран выбирается один раз, при первом показе.
+    val startDestination = remember { if (isLoggedIn) HomeRoute else LoginRoute }
+
+    // Сессия закончилась (выход или сервер отозвал токены) — возвращаемся на вход.
+    LaunchedEffect(isLoggedIn) {
+        val onAuthScreen = currentDestination?.hasRoute(LoginRoute::class) == true ||
+            currentDestination?.hasRoute(RegisterRoute::class) == true
+        if (!isLoggedIn && currentDestination != null && !onAuthScreen) {
+            navController.navigate(LoginRoute) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
     // Нижняя навигация видна только на четырёх корневых вкладках
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
 
@@ -58,7 +76,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = LoginRoute,
+            startDestination = startDestination,
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),

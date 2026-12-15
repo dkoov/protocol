@@ -3,7 +3,11 @@ package ru.protokol.app.core.database
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/** Заготовка локального кэша встреч. TODO: сегменты, спикеры, задачи — отдельными таблицами. */
+/**
+ * Локальный кэш карточек встреч: архив открывается без сети.
+ * [localAudioPath] — файл записи, который ещё не загружен на сервер (его берёт `UploadWorker`).
+ * Итоги, спикеры и расшифровка в базе не хранятся, они подгружаются при открытии встречи.
+ */
 @Entity(tableName = "meetings")
 data class MeetingEntity(
     @PrimaryKey val id: String,

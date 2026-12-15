@@ -44,6 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import ru.protokol.app.core.ui.asString
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.component.Avatar
@@ -73,6 +76,26 @@ fun ProfileScreen(
         onLogout = viewModel::onLogout,
         onDeleteAccount = viewModel::onDeleteAccount,
     )
+
+    if (state.showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = viewModel::onDeleteDismiss,
+            title = { Text(stringResource(R.string.delete_account_confirm_title)) },
+            text = { Text(stringResource(R.string.delete_account_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::onDeleteConfirm) {
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::onDeleteDismiss) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    state.error?.let { error ->
+        val text = error.asString()
+        LaunchedEffect(error) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
+    }
 }
 
 private data class SettingItem(val icon: ImageVector, val titleRes: Int)

@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -17,12 +18,9 @@ import ru.protokol.app.domain.repository.MeetingRepository
 import ru.protokol.app.navigation.ProcessingRoute
 import javax.inject.Inject
 
-private const val STEPS_PER_STAGE = 20
-private const val STEP_MS = 70L
-
 /**
- * Фейковая обработка: этапы проходят по таймеру, статус встречи обновляется в репозитории.
- * TODO: подписаться на реальный статус обработки с сервера (polling / WebSocket / push).
+ * Следит за обработкой записи: репозиторий опрашивает сервер, экран рисует этапы и общий прогресс.
+ * Общий прогресс = (номер этапа + прогресс внутри этапа) / число этапов.
  */
 @HiltViewModel
 class ProcessingViewModel @Inject constructor(
@@ -37,28 +35,32 @@ class ProcessingViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val meeting = meetingRepository.observeMeeting(meetingId).first()
-            _uiState.update { it.copy(meetingTitle = meeting?.title.orEmpty()) }
-            runFakeProcessing()
+            val meeting = meetingRepository.observeMeeting(meetingId).filterNotNull().first()
+            _uiState.update { it.copy(meetingTitle = meeting.title) }
         }
+        viewModelScope.launch { follow() }
     }
 
-    private suspend fun runFakeProcessing() {
+    private suspend fun follow() {
         val stages = ProcessingStage.entries
-        val totalSteps = stages.size * STEPS_PER_STAGE
-        stages.forEachIndexed { index, stage ->
-            meetingRepository.updateStatus(meetingId, stage.status)
-            _uiState.update { it.copy(currentStage = index) }
-            repeat(STEPS_PER_STAGE) { step ->
-                delay(STEP_MS)
-                val done = index * STEPS_PER_STAGE + step + 1
-                _uiState.update { it.copy(progress = done.toFloat() / totalSteps) }
+        meetingRepository.observeProcessing(meetingId).collect { p ->
+            when (p.status) {
+                MeetingStatus.READY -> {
+                    _uiState.update { it.copy(currentStage = stages.size, progress = 1f) }
+                    delay(400)
+                    _uiState.update { it.copy(isDone = true) }
+                }
+                MeetingStatus.FAILED -> _uiState.update {
+                    it.copy(failure = p.error.orEmpty())
+                }
+                else -> {
+                    val stage = ProcessingStage.forStatus(p.status).ordinal
+                    val overall = (stage + p.progress.coerceIn(0f, 1f)) / stages.size
+                    // Прогресс не откатываем назад, даже если сервер прислал меньшее значение.
+                    _uiState.update { it.copy(currentStage = stage, progress = maxOf(it.progress, overall)) }
+                }
             }
         }
-        meetingRepository.updateStatus(meetingId, MeetingStatus.READY)
-        _uiState.update { it.copy(currentStage = stages.size, progress = 1f) }
-        delay(400)
-        _uiState.update { it.copy(isDone = true) }
     }
 
     fun onNavigated() = _uiState.update { it.copy(isDone = false) }

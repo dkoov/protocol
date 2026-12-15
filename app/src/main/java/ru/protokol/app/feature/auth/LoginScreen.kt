@@ -33,6 +33,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import ru.protokol.app.R
+import ru.protokol.app.core.ui.asString
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.component.AppLogo
@@ -119,8 +120,8 @@ private fun LoginContent(
         ) {
             Text(stringResource(R.string.forgot_password), style = MaterialTheme.typography.labelLarge)
         }
-        state.errorRes?.let {
-            Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        state.error?.let {
+            Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(12.dp))
         PrimaryButton(
