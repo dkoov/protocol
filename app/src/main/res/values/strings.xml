@@ -72,6 +72,7 @@
     <string name="recorder_title_hint">Название встречи</string>
     <string name="recorder_recording">Идёт запись</string>
     <string name="recorder_paused">Запись на паузе</string>
+    <string name="recorder_stopped">Запись сохранена</string>
     <string name="recorder_mark">Метка</string>
     <string name="recorder_finish">Завершить</string>
     <string name="recorder_pause">Пауза</string>
@@ -131,4 +132,17 @@
     <!-- Сервис записи -->
     <string name="recording_channel_name">Запись встречи</string>
     <string name="recording_notification_title">Идёт запись встречи</string>
+    <string name="error_network">Нет связи с сервером. Проверьте интернет и попробуйте ещё раз</string>
+    <string name="error_unknown">Что-то пошло не так. Попробуйте ещё раз</string>
+    <string name="error_mic_permission">Без доступа к микрофону запись невозможна</string>
+    <string name="error_recording">Не удалось начать запись</string>
+    <string name="error_recording_too_short">Запись слишком короткая</string>
+    <string name="action_retry">Повторить</string>
+    <string name="processing_failed_title">Не удалось обработать запись</string>
+    <string name="recording_notification_paused">Запись на паузе</string>
+    <string name="delete_account_confirm_title">Удалить аккаунт?</string>
+    <string name="delete_account_confirm_text">Встречи, записи и задачи будут удалены с сервера без возможности восстановления.</string>
+    <string name="action_delete">Удалить</string>
+    <string name="error_email_format">Проверьте адрес почты</string>
+    <string name="error_password_short">Пароль — минимум 8 символов</string>
 </resources>

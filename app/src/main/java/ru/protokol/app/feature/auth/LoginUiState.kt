@@ -1,12 +1,12 @@
 package ru.protokol.app.feature.auth
 
-import androidx.annotation.StringRes
+import ru.protokol.app.core.ui.UiMessage
 
 data class LoginUiState(
     val email: String = "",
     val password: String = "",
     val isLoading: Boolean = false,
-    @StringRes val errorRes: Int? = null,
+    val error: UiMessage? = null,
     /** true → экран сообщает навигации, что вход выполнен. */
     val isLoggedIn: Boolean = false,
 )

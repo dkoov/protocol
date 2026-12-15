@@ -10,7 +10,7 @@ import ru.protokol.app.domain.repository.TaskRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** TODO: заменить на реализацию с синхронизацией через API. */
+/** Демо-задачи в памяти. */
 @Singleton
 class FakeTaskRepository @Inject constructor() : TaskRepository {
 
@@ -22,7 +22,10 @@ class FakeTaskRepository @Inject constructor() : TaskRepository {
     override fun observeTasksForMeeting(meetingId: String): Flow<List<Task>> =
         observeTasks().map { list -> list.filter { it.meetingId == meetingId } }
 
-    override suspend fun setDone(taskId: String, isDone: Boolean) {
+    override suspend fun setDone(taskId: String, isDone: Boolean): Result<Unit> {
         tasks.update { list -> list.map { if (it.id == taskId) it.copy(isDone = isDone) else it } }
+        return Result.success(Unit)
     }
+
+    override suspend fun clearLocal() = Unit
 }

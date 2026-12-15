@@ -1,6 +1,8 @@
 package ru.protokol.app.feature.auth
 
-import androidx.annotation.StringRes
+import ru.protokol.app.core.ui.UiMessage
+
+const val MIN_PASSWORD_LENGTH = 8
 
 data class RegisterUiState(
     val name: String = "",
@@ -8,7 +10,7 @@ data class RegisterUiState(
     val password: String = "",
     val consentGiven: Boolean = false,
     val isLoading: Boolean = false,
-    @StringRes val errorRes: Int? = null,
+    val error: UiMessage? = null,
     val isRegistered: Boolean = false,
 ) {
     val canSubmit: Boolean

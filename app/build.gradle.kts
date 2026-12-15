@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -26,10 +27,30 @@ android {
         // Для телефона в той же Wi-Fi-сети: ./gradlew assembleDebug -PapiBaseUrl=http://192.168.1.10:8000/v1/
         val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://10.0.2.2:8000/v1/"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+
+        // Демо-режим без сервера: ./gradlew assembleDebug -PfakeBackend=true
+        val fakeBackend = (project.findProperty("fakeBackend") as String?)?.toBoolean() ?: false
+        buildConfigField("boolean", "FAKE_BACKEND", fakeBackend.toString())
+    }
+
+    // Подпись релиза для RuStore. Ключ и пароли лежат в keystore.properties рядом с settings.gradle.kts
+    // (файл в .gitignore, в репозиторий не попадает). Шаблон — keystore.properties.example.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val releaseSigning = if (keystoreFile.exists()) {
+        val props = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    } else {
+        null
     }
 
     buildTypes {
         release {
+            signingConfig = releaseSigning
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

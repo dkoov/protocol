@@ -116,6 +116,24 @@ private fun ProcessingContent(state: ProcessingUiState, onClose: () -> Unit) {
                 }
             }
         }
+
+        state.failure?.let { reason ->
+            Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.processing_failed_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            if (reason.isNotBlank()) {
+                Text(
+                    reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ProtokolTheme.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 40.dp, vertical = 4.dp),
+                )
+            }
+        }
     }
 }
 

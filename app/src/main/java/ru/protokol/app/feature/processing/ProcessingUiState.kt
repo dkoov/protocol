@@ -32,6 +32,8 @@ data class ProcessingUiState(
     /** Общий прогресс 0..1. */
     val progress: Float = 0f,
     val isDone: Boolean = false,
+    /** Не null → обработка на сервере упала, показываем причину. */
+    val failure: String? = null,
 ) {
     fun stateOf(stage: ProcessingStage): StageState = when {
         stage.ordinal < currentStage -> StageState.DONE

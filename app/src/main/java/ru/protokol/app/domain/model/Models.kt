@@ -68,3 +68,10 @@ data class User(
     val minutesUsed: Int,
     val minutesLimit: Int,
 )
+
+/** Ход серверной обработки: статус, прогресс внутри этапа 0..1 и причина сбоя для `FAILED`. */
+data class ProcessingProgress(
+    val status: MeetingStatus,
+    val progress: Float,
+    val error: String? = null,
+)

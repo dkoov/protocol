@@ -1,31 +1,49 @@
 package ru.protokol.app.di
 
-import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import ru.protokol.app.BuildConfig
 import ru.protokol.app.data.fake.FakeAuthRepository
 import ru.protokol.app.data.fake.FakeMeetingRepository
 import ru.protokol.app.data.fake.FakeTaskRepository
+import ru.protokol.app.data.remote.RemoteAuthRepository
+import ru.protokol.app.data.remote.RemoteMeetingRepository
+import ru.protokol.app.data.remote.RemoteTaskRepository
 import ru.protokol.app.domain.repository.AuthRepository
 import ru.protokol.app.domain.repository.MeetingRepository
 import ru.protokol.app.domain.repository.TaskRepository
+import javax.inject.Provider
 import javax.inject.Singleton
 
-/** Привязка репозиториев. Сейчас — fake-реализации; при появлении сервера поменять здесь. */
+/**
+ * Откуда приложение берёт данные. По умолчанию — сервер.
+ * Демо-режим без сервера: `./gradlew assembleDebug -PfakeBackend=true`.
+ * [Provider] нужен, чтобы ненужная реализация даже не создавалась.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class RepositoryModule {
+object RepositoryModule {
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindMeetingRepository(impl: FakeMeetingRepository): MeetingRepository
+    fun provideMeetingRepository(
+        remote: Provider<RemoteMeetingRepository>,
+        fake: Provider<FakeMeetingRepository>,
+    ): MeetingRepository = if (BuildConfig.FAKE_BACKEND) fake.get() else remote.get()
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindTaskRepository(impl: FakeTaskRepository): TaskRepository
+    fun provideTaskRepository(
+        remote: Provider<RemoteTaskRepository>,
+        fake: Provider<FakeTaskRepository>,
+    ): TaskRepository = if (BuildConfig.FAKE_BACKEND) fake.get() else remote.get()
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindAuthRepository(impl: FakeAuthRepository): AuthRepository
+    fun provideAuthRepository(
+        remote: Provider<RemoteAuthRepository>,
+        fake: Provider<FakeAuthRepository>,
+    ): AuthRepository = if (BuildConfig.FAKE_BACKEND) fake.get() else remote.get()
 }
