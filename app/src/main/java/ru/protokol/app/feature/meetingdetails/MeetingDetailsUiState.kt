@@ -2,7 +2,10 @@ package ru.protokol.app.feature.meetingdetails
 
 import androidx.annotation.StringRes
 import ru.protokol.app.R
+import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.domain.model.Meeting
+import ru.protokol.app.domain.model.MeetingDocument
+import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.model.Speaker
 import ru.protokol.app.domain.model.Task
 
@@ -19,6 +22,14 @@ data class MeetingDetailsUiState(
     /** Спикер, для которого открыт диалог переименования. */
     val renamingSpeaker: Speaker? = null,
     val isLoading: Boolean = true,
+    val documents: List<MeetingDocument> = emptyList(),
+    val isAddingDocument: Boolean = false,
+    /** Одноразовое сообщение (ошибка загрузки документа и т. п.). */
+    val message: UiMessage? = null,
 ) {
+    /** Итоги пересчитываются — показываем старые с пометкой «обновляем». */
+    val isResummarizing: Boolean
+        get() = meeting?.status == MeetingStatus.SUMMARIZING && meeting.summary != null
+
     val speakersById: Map<String, Speaker> = meeting?.speakers.orEmpty().associateBy { it.id }
 }

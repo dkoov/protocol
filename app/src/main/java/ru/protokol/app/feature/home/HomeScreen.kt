@@ -1,6 +1,14 @@
 package ru.protokol.app.feature.home
 
 import android.widget.Toast
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.content.ContextCompat
+import ru.protokol.app.core.ui.asString
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -27,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,17 +71,46 @@ fun HomeScreen(
     onMeetingClick: (String) -> Unit,
     onAllMeetings: () -> Unit,
     onProfileClick: () -> Unit,
+    onImported: (meetingId: String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val comingSoon = stringResource(R.string.coming_soon)
+
+    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        viewModel.onAudioPicked(uri)
+    }
+    // Уведомление «итоги готовы» на Android 13+ требует разрешения — спрашиваем при первом импорте.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pickAudio.launch("audio/*")
+    }
+
+    LaunchedEffect(state.importedMeetingId) {
+        state.importedMeetingId?.let { id ->
+            viewModel.onNavigated()
+            onImported(id)
+        }
+    }
+    state.error?.let { error ->
+        val text = error.asString()
+        LaunchedEffect(error) {
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            viewModel.onErrorShown()
+        }
+    }
+
     HomeContent(
         state = state,
         onStartRecording = onStartRecording,
         onUploadFile = {
-            // TODO: выбор аудиофайла (ActivityResultContracts.GetContent("audio/*")) → UploadWorker
-            Toast.makeText(context, comingSoon, Toast.LENGTH_SHORT).show()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                pickAudio.launch("audio/*")
+            }
         },
         onMeetingClick = onMeetingClick,
         onAllMeetings = onAllMeetings,
@@ -128,10 +166,17 @@ private fun HomeContent(
             RecordButton(onClick = onStartRecording)
             Spacer(Modifier.height(20.dp))
             Text(stringResource(R.string.home_start_recording), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = onUploadFile) {
-                Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+            TextButton(onClick = onUploadFile, enabled = !state.isImporting) {
+                if (state.isImporting) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.home_upload_file), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    stringResource(if (state.isImporting) R.string.home_importing else R.string.home_upload_file),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
 

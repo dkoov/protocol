@@ -13,6 +13,8 @@ import retrofit2.http.Query
 import ru.protokol.app.core.network.dto.AuthResponseDto
 import ru.protokol.app.core.network.dto.CreateMeetingRequest
 import ru.protokol.app.core.network.dto.LoginRequest
+import ru.protokol.app.core.network.dto.MeetingDocumentDto
+import ru.protokol.app.core.network.dto.MeetingDocumentListDto
 import ru.protokol.app.core.network.dto.MeetingDto
 import ru.protokol.app.core.network.dto.MeetingPageDto
 import ru.protokol.app.core.network.dto.MeetingStatusResponseDto
@@ -108,6 +110,26 @@ interface ProtokolApi {
         @Path("speakerId") speakerId: String,
         @Body body: RenameSpeakerRequest,
     ): SpeakerDto
+
+    // ------------------------------------------------------------ documents
+
+    @GET("meetings/{meetingId}/documents")
+    suspend fun getDocuments(@Path("meetingId") meetingId: String): MeetingDocumentListDto
+
+    /** PDF, DOCX, TXT или MD до 20 МБ. */
+    @Multipart
+    @POST("meetings/{meetingId}/documents")
+    suspend fun uploadDocument(
+        @Path("meetingId") meetingId: String,
+        @Part file: MultipartBody.Part,
+    ): MeetingDocumentDto
+
+    @DELETE("meetings/{meetingId}/documents/{documentId}")
+    suspend fun deleteDocument(@Path("meetingId") meetingId: String, @Path("documentId") documentId: String)
+
+    /** Пересчитать итоги по готовой расшифровке и текущим документам. */
+    @POST("meetings/{meetingId}/resummarize")
+    suspend fun resummarize(@Path("meetingId") meetingId: String): MeetingStatusResponseDto
 
     // ------------------------------------------------------------ tasks
 

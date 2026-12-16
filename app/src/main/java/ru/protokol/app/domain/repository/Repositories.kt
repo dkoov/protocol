@@ -1,7 +1,9 @@
 package ru.protokol.app.domain.repository
 
 import kotlinx.coroutines.flow.Flow
+import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.Meeting
+import ru.protokol.app.domain.model.MeetingDocument
 import ru.protokol.app.domain.model.ProcessingProgress
 import ru.protokol.app.domain.model.Task
 import ru.protokol.app.domain.model.User
@@ -40,6 +42,20 @@ interface MeetingRepository {
 
     suspend fun renameSpeaker(meetingId: String, speakerId: String, newName: String): Result<Unit>
 
+    /** Однократная проверка статуса — для фонового уведомления о готовности. */
+    suspend fun fetchProcessing(id: String): Result<ProcessingProgress>
+
+    // ---- документы к встрече ----
+
+    fun observeDocuments(meetingId: String): Flow<List<MeetingDocument>>
+
+    suspend fun addDocument(meetingId: String, file: LocalFile): Result<Unit>
+
+    suspend fun deleteDocument(meetingId: String, documentId: String): Result<Unit>
+
+    /** Пересчитать итоги с учётом документов. Ход — через [observeProcessing]. */
+    suspend fun resummarize(meetingId: String): Result<Unit>
+
     /** Стирает локальный кэш (выход из аккаунта). */
     suspend fun clearLocal()
 }
@@ -50,6 +66,9 @@ interface TaskRepository {
     fun observeTasksForMeeting(meetingId: String): Flow<List<Task>>
 
     suspend fun setDone(taskId: String, isDone: Boolean): Result<Unit>
+
+    /** Перечитать задачи встречи с сервера (после пересчёта итогов они меняются). */
+    suspend fun refreshForMeeting(meetingId: String): Result<Unit>
 
     suspend fun clearLocal()
 }

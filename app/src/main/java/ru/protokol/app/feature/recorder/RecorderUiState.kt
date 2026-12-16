@@ -15,6 +15,8 @@ data class RecorderUiState(
     val error: UiMessage? = null,
     /** Запись сохранена, но встречу на сервере создать не вышло — можно повторить. */
     val canRetry: Boolean = false,
+    /** Документы, выбранные до или во время записи: уйдут на сервер вместе со встречей. */
+    val documentNames: List<String> = emptyList(),
     /** Не null → встреча создана, пора перейти на экран обработки. */
     val finishedMeetingId: String? = null,
 ) {

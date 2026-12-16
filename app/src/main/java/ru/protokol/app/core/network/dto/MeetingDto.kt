@@ -79,6 +79,26 @@ data class SpeakerDto(
 data class SummaryDto(
     val overview: String,
     val decisions: List<String>,
+    val topics: List<SummaryTopicDto> = emptyList(),
+)
+
+@Serializable
+data class SummaryTopicDto(
+    val title: String,
+    val summary: String,
+)
+
+@Serializable
+data class MeetingDocumentDto(
+    val id: String,
+    val filename: String,
+    val charCount: Int,
+    val createdAt: String,
+)
+
+@Serializable
+data class MeetingDocumentListDto(
+    val items: List<MeetingDocumentDto>,
 )
 
 @Serializable

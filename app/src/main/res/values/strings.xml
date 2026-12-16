@@ -145,4 +145,22 @@
     <string name="action_delete">Удалить</string>
     <string name="error_email_format">Проверьте адрес почты</string>
     <string name="error_password_short">Пароль — минимум 8 символов</string>
+    <string name="processing_channel_name">Готовность встреч</string>
+    <string name="notify_ready_title">Итоги готовы</string>
+    <string name="notify_ready_text">«%1$s»: резюме, решения и задачи</string>
+    <string name="notify_failed_title">Не удалось обработать запись</string>
+    <string name="home_importing">Загружаем файл…</string>
+    <string name="error_not_audio">Это не аудиофайл или он повреждён</string>
+    <string name="section_topics">Подробно по темам</string>
+    <string name="section_documents">Документы</string>
+    <string name="documents_hint">Регламенты, договоры, ТЗ — нейросеть будет на них ссылаться. PDF, DOCX, TXT.</string>
+    <string name="action_add_document">Добавить документ</string>
+    <string name="action_resummarize">Обновить итоги с учётом документов</string>
+    <string name="resummarizing">Обновляем итоги…</string>
+    <string name="document_chars">%1$d тыс. симв.</string>
+    <string name="document_chars_small">%1$d симв.</string>
+    <string name="cd_remove_document">Убрать документ</string>
+    <string name="recorder_documents">Документы: %1$d</string>
+    <string name="recorder_add_document">Документ</string>
+    <string name="error_documents_upload">Не все документы загрузились, их можно добавить на странице встречи</string>
 </resources>

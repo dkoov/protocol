@@ -2,6 +2,17 @@ package ru.protokol.app.feature.meetingdetails
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
+import ru.protokol.app.core.ui.asString
+import ru.protokol.app.domain.model.MeetingDocument
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +92,18 @@ fun MeetingDetailsScreen(
         decisions = stringResource(R.string.share_decisions_header),
         tasks = stringResource(R.string.share_tasks_header),
         chooser = stringResource(R.string.share_chooser_title),
+        topics = stringResource(R.string.section_topics),
     )
+    val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        viewModel.onDocumentPicked(uri)
+    }
+    state.message?.let { message ->
+        val text = message.asString()
+        LaunchedEffect(message) {
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            viewModel.onMessageShown()
+        }
+    }
     MeetingDetailsContent(
         state = state,
         onBack = onBack,
@@ -89,6 +111,11 @@ fun MeetingDetailsScreen(
         onSpeakerClick = viewModel::onSpeakerClick,
         onTaskCheckedChange = viewModel::onTaskCheckedChange,
         onShare = { state.meeting?.let { shareProtocol(context, it, state.tasks, headers) } },
+        documentActions = DocumentActions(
+            onAdd = { pickDocument.launch("*/*") },
+            onRemove = viewModel::onDocumentRemove,
+            onResummarize = viewModel::onResummarize,
+        ),
     )
 
     state.renamingSpeaker?.let { speaker ->
@@ -109,6 +136,7 @@ private fun MeetingDetailsContent(
     onSpeakerClick: (Speaker) -> Unit,
     onTaskCheckedChange: (String, Boolean) -> Unit,
     onShare: () -> Unit,
+    documentActions: DocumentActions = DocumentActions(),
 ) {
     val meeting = state.meeting
     Column(Modifier.fillMaxSize()) {
@@ -162,8 +190,9 @@ private fun MeetingDetailsContent(
 
         Box(Modifier.weight(1f)) {
             when {
-                meeting.status != MeetingStatus.READY -> NotReady(meeting.status)
-                state.selectedTab == MeetingTab.SUMMARY -> SummaryTab(meeting, state.tasks, onTaskCheckedChange, onShare)
+                meeting.status != MeetingStatus.READY && !state.isResummarizing -> NotReady(meeting.status)
+                state.selectedTab == MeetingTab.SUMMARY ->
+                    SummaryTab(meeting, state, onTaskCheckedChange, onShare, documentActions)
                 state.selectedTab == MeetingTab.TRANSCRIPT -> TranscriptTab(meeting, state.speakersById, onSpeakerClick)
                 else -> TasksTab(state.tasks, onTaskCheckedChange)
             }
@@ -190,19 +219,47 @@ private fun NotReady(status: MeetingStatus) {
     }
 }
 
+/** Действия с документами встречи. */
+private data class DocumentActions(
+    val onAdd: () -> Unit = {},
+    val onRemove: (String) -> Unit = {},
+    val onResummarize: () -> Unit = {},
+)
+
 @Composable
 private fun SummaryTab(
     meeting: Meeting,
-    tasks: List<Task>,
+    state: MeetingDetailsUiState,
     onTaskCheckedChange: (String, Boolean) -> Unit,
     onShare: () -> Unit,
+    documentActions: DocumentActions,
 ) {
+    val tasks = state.tasks
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(Dimens.ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(Dimens.ItemSpacing),
         ) {
+            if (state.isResummarizing) {
+                item {
+                    ProtokolCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(R.string.resummarizing), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            } else if (meeting.error != null) {
+                item {
+                    Text(
+                        meeting.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
             item {
                 ProtokolCard {
                     Text(stringResource(R.string.section_summary), style = MaterialTheme.typography.titleSmall)
@@ -232,6 +289,24 @@ private fun SummaryTab(
                     }
                 }
             }
+            val topics = meeting.summary?.topics.orEmpty()
+            if (topics.isNotEmpty()) {
+                item {
+                    ProtokolCard {
+                        Text(stringResource(R.string.section_topics), style = MaterialTheme.typography.titleSmall)
+                        topics.forEachIndexed { index, topic ->
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "${index + 1}. ${topic.title}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(topic.summary, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
             if (tasks.isNotEmpty()) {
                 item {
                     ProtokolCard {
@@ -241,6 +316,14 @@ private fun SummaryTab(
                         }
                     }
                 }
+            }
+            item {
+                DocumentsCard(
+                    documents = state.documents,
+                    isAdding = state.isAddingDocument,
+                    canResummarize = !state.isResummarizing && meeting.status == MeetingStatus.READY,
+                    actions = documentActions,
+                )
             }
         }
         // Кнопка внизу экрана
@@ -256,6 +339,66 @@ private fun SummaryTab(
                 onClick = onShare,
                 icon = Icons.Rounded.Share,
             )
+        }
+    }
+}
+
+@Composable
+private fun DocumentsCard(
+    documents: List<MeetingDocument>,
+    isAdding: Boolean,
+    canResummarize: Boolean,
+    actions: DocumentActions,
+) {
+    ProtokolCard {
+        Text(stringResource(R.string.section_documents), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.documents_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = ProtokolTheme.colors.textSecondary,
+        )
+        documents.forEach { doc ->
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Rounded.Description,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(doc.filename, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (doc.charCount < 1000) {
+                            stringResource(R.string.document_chars_small, doc.charCount)
+                        } else {
+                            stringResource(R.string.document_chars, doc.charCount / 1000)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ProtokolTheme.colors.textSecondary,
+                    )
+                }
+                IconButton(onClick = { actions.onRemove(doc.id) }) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_remove_document))
+                }
+            }
+        }
+        TextButton(onClick = actions.onAdd, enabled = !isAdding) {
+            if (isAdding) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.action_add_document), style = MaterialTheme.typography.labelLarge)
+        }
+        if (documents.isNotEmpty() && canResummarize) {
+            OutlinedButton(onClick = actions.onResummarize, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.action_resummarize))
+            }
         }
     }
 }
@@ -378,9 +521,15 @@ private fun RenameSpeakerDialog(
     )
 }
 
-private data class ShareHeaders(val summary: String, val decisions: String, val tasks: String, val chooser: String)
+private data class ShareHeaders(
+    val summary: String,
+    val decisions: String,
+    val tasks: String,
+    val chooser: String,
+    val topics: String,
+)
 
-/** Отправка протокола текстом через системный шаринг. TODO: PDF/DOCX-экспорт с сервера. */
+/** Отправка протокола текстом через системный шаринг. */
 private fun shareProtocol(context: Context, meeting: Meeting, tasks: List<Task>, headers: ShareHeaders) {
     val text = buildString {
         appendLine(meeting.title)
@@ -391,6 +540,11 @@ private fun shareProtocol(context: Context, meeting: Meeting, tasks: List<Task>,
             appendLine()
             appendLine(headers.decisions)
             summary.decisions.forEach { appendLine("• $it") }
+            if (summary.topics.isNotEmpty()) {
+                appendLine()
+                appendLine(headers.topics)
+                summary.topics.forEachIndexed { i, topic -> appendLine("${i + 1}. ${topic.title}. ${topic.summary}") }
+            }
         }
         if (tasks.isNotEmpty()) {
             appendLine()
