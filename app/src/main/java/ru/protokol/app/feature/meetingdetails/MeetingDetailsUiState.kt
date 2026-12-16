@@ -21,6 +21,8 @@ data class MeetingDetailsUiState(
     val selectedTab: MeetingTab = MeetingTab.SUMMARY,
     /** Спикер, для которого открыт диалог переименования. */
     val renamingSpeaker: Speaker? = null,
+    /** Открыт диалог переименования встречи. */
+    val isRenamingMeeting: Boolean = false,
     val isLoading: Boolean = true,
     val documents: List<MeetingDocument> = emptyList(),
     val isAddingDocument: Boolean = false,

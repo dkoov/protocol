@@ -42,6 +42,9 @@ interface MeetingRepository {
 
     suspend fun renameSpeaker(meetingId: String, speakerId: String, newName: String): Result<Unit>
 
+    /** Переименовать встречу (по умолчанию она называется «Новая встреча» или по имени файла). */
+    suspend fun renameMeeting(meetingId: String, title: String): Result<Unit>
+
     /** Однократная проверка статуса — для фонового уведомления о готовности. */
     suspend fun fetchProcessing(id: String): Result<ProcessingProgress>
 

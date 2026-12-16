@@ -1,10 +1,14 @@
 package ru.protokol.app.feature.processing
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +20,7 @@ import kotlinx.coroutines.launch
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.repository.MeetingRepository
 import ru.protokol.app.navigation.ProcessingRoute
+import ru.protokol.app.worker.UploadWorker
 import javax.inject.Inject
 
 /**
@@ -24,6 +29,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ProcessingViewModel @Inject constructor(
+    @ApplicationContext context: Context,
     savedStateHandle: SavedStateHandle,
     private val meetingRepository: MeetingRepository,
 ) : ViewModel() {
@@ -39,6 +45,17 @@ class ProcessingViewModel @Inject constructor(
             _uiState.update { it.copy(meetingTitle = meeting.title) }
         }
         viewModelScope.launch { follow() }
+        // Файл не загрузился окончательно (например, формат не принят) — сервер об этом не знает,
+        // встреча так и висит в «загрузке». Причину берём у WorkManager.
+        viewModelScope.launch {
+            WorkManager.getInstance(context)
+                .getWorkInfosForUniqueWorkFlow(UploadWorker.uniqueName(meetingId))
+                .collect { infos ->
+                    val failed = infos.firstOrNull { it.state == WorkInfo.State.FAILED } ?: return@collect
+                    val reason = failed.outputData.getString(UploadWorker.KEY_ERROR).orEmpty()
+                    _uiState.update { it.copy(failure = reason) }
+                }
+        }
     }
 
     private suspend fun follow() {

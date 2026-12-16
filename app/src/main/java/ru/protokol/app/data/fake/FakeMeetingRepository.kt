@@ -108,6 +108,11 @@ class FakeMeetingRepository @Inject constructor() : MeetingRepository {
         return Result.success(Unit)
     }
 
+    override suspend fun renameMeeting(meetingId: String, title: String): Result<Unit> {
+        meetings.update { list -> list.map { if (it.id == meetingId) it.copy(title = title) else it } }
+        return Result.success(Unit)
+    }
+
     override suspend fun fetchProcessing(id: String): Result<ProcessingProgress> {
         val status = meetings.value.firstOrNull { it.id == id }?.status ?: MeetingStatus.FAILED
         return Result.success(ProcessingProgress(status, if (status == MeetingStatus.READY) 1f else 0f))
