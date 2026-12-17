@@ -10,6 +10,8 @@ import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
+import okhttp3.ResponseBody
 import ru.protokol.app.core.network.dto.AuthProvidersDto
 import ru.protokol.app.core.network.dto.AuthResponseDto
 import ru.protokol.app.core.network.dto.EmailRequest
@@ -155,6 +157,16 @@ interface ProtokolApi {
     /** Пересчитать итоги по готовой расшифровке и текущим документам. */
     @POST("meetings/{meetingId}/resummarize")
     suspend fun resummarize(@Path("meetingId") meetingId: String): MeetingStatusResponseDto
+
+    /** Протокол одним файлом (Word или PDF). */
+    @Streaming
+    @GET("meetings/{meetingId}/export")
+    suspend fun exportMeeting(
+        @Path("meetingId") meetingId: String,
+        @Query("format") format: String,
+        @Query("transcript") transcript: Boolean,
+        @Query("tz") timeZone: String,
+    ): ResponseBody
 
     // ------------------------------------------------------------ tasks
 

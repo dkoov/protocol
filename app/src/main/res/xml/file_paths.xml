@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Какие файлы можно отдать другим приложениям через «Поделиться»: только выгрузки протоколов. -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

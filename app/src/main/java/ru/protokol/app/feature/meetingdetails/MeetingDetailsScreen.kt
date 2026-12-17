@@ -12,6 +12,14 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.core.content.FileProvider
+import ru.protokol.app.domain.model.ExportFormat
+import ru.protokol.app.domain.model.LocalFile
+import java.io.File
 import ru.protokol.app.core.ui.asString
 import ru.protokol.app.domain.model.MeetingDocument
 import androidx.compose.foundation.background
@@ -111,7 +119,7 @@ fun MeetingDetailsScreen(
         onTabSelect = viewModel::onTabSelect,
         onSpeakerClick = viewModel::onSpeakerClick,
         onTaskCheckedChange = viewModel::onTaskCheckedChange,
-        onShare = { state.meeting?.let { shareProtocol(context, it, state.tasks, headers) } },
+        onShare = viewModel::onShareClick,
         onRenameMeeting = viewModel::onRenameMeetingClick,
         documentActions = DocumentActions(
             onAdd = { pickDocument.launch("*/*") },
@@ -119,6 +127,24 @@ fun MeetingDetailsScreen(
             onResummarize = viewModel::onResummarize,
         ),
     )
+
+    if (state.isShareSheetOpen) {
+        ShareSheet(
+            exporting = state.exportingFormat,
+            onDismiss = viewModel::onShareDismiss,
+            onShareText = {
+                viewModel.onShareDismiss()
+                state.meeting?.let { shareProtocol(context, it, state.tasks, headers) }
+            },
+            onExport = viewModel::onExport,
+        )
+    }
+    state.exportedFile?.let { file ->
+        LaunchedEffect(file) {
+            shareFile(context, file, headers.chooser)
+            viewModel.onExportShared()
+        }
+    }
 
     state.renamingSpeaker?.let { speaker ->
         RenameSpeakerDialog(
@@ -570,6 +596,93 @@ private data class ShareHeaders(
     val chooser: String,
     val topics: String,
 )
+
+/** Окно выбора: отправить протокол текстом или файлом Word/PDF. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareSheet(
+    exporting: ExportFormat?,
+    onDismiss: () -> Unit,
+    onShareText: () -> Unit,
+    onExport: (ExportFormat, Boolean) -> Unit,
+) {
+    var withTranscript by rememberSaveable { mutableStateOf(true) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = Dimens.ScreenPadding).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.share_sheet_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(12.dp))
+            ShareOption(Icons.AutoMirrored.Rounded.Notes, stringResource(R.string.share_as_text),
+                stringResource(R.string.share_as_text_hint), loading = false, enabled = exporting == null, onClick = onShareText)
+            ShareOption(Icons.Rounded.Description, stringResource(R.string.share_as_docx),
+                stringResource(R.string.share_as_docx_hint), loading = exporting == ExportFormat.DOCX,
+                enabled = exporting == null, onClick = { onExport(ExportFormat.DOCX, withTranscript) })
+            ShareOption(Icons.Rounded.PictureAsPdf, stringResource(R.string.share_as_pdf),
+                stringResource(R.string.share_as_pdf_hint), loading = exporting == ExportFormat.PDF,
+                enabled = exporting == null, onClick = { onExport(ExportFormat.PDF, withTranscript) })
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = ProtokolTheme.colors.line)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { withTranscript = !withTranscript }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.share_with_transcript), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(R.string.share_with_transcript_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ProtokolTheme.colors.textSecondary,
+                    )
+                }
+                Switch(checked = withTranscript, onCheckedChange = { withTranscript = it })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShareOption(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    hint: String,
+    loading: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            if (loading) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
+        }
+    }
+}
+
+/** Отдаёт скачанный файл протокола в системное «Поделиться» (почта, мессенджеры, диск). */
+private fun shareFile(context: Context, file: LocalFile, chooserTitle: String) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", File(file.path))
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = file.mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, file.displayName.substringBeforeLast('.'))
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, chooserTitle))
+}
 
 /** Отправка протокола текстом через системный шаринг. */
 private fun shareProtocol(context: Context, meeting: Meeting, tasks: List<Task>, headers: ShareHeaders) {

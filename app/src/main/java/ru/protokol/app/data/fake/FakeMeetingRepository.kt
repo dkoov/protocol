@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import ru.protokol.app.core.network.ApiException
+import ru.protokol.app.domain.model.ExportFormat
 import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.Meeting
 import ru.protokol.app.domain.model.MeetingDocument
@@ -133,6 +135,14 @@ class FakeMeetingRepository @Inject constructor() : MeetingRepository {
         documents.update { map -> map + (meetingId to map[meetingId].orEmpty().filterNot { it.id == documentId }) }
         return Result.success(Unit)
     }
+
+    override suspend fun exportProtocol(
+        meetingId: String,
+        format: ExportFormat,
+        withTranscript: Boolean,
+    ): Result<LocalFile> = Result.failure(
+        ApiException(0, "demo", "В демо-режиме файл не собирается — отправьте протокол текстом"),
+    )
 
     override suspend fun resummarize(meetingId: String): Result<Unit> {
         setStatus(meetingId, MeetingStatus.SUMMARIZING)

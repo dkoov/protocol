@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import ru.protokol.app.MainActivity
 import ru.protokol.app.R
+import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.repository.MeetingRepository
 import java.util.concurrent.TimeUnit
@@ -43,6 +44,7 @@ class ProcessingWatchWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val meetingRepository: MeetingRepository,
+    private val prefs: UserPreferencesDataSource,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -70,7 +72,7 @@ class ProcessingWatchWorker @AssistedInject constructor(
             ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         }
         val manager = NotificationManagerCompat.from(applicationContext)
-        if (inForeground || !manager.areNotificationsEnabled()) return
+        if (inForeground || !manager.areNotificationsEnabled() || !prefs.notifyWhenReady.first()) return
 
         val system = applicationContext.getSystemService(NotificationManager::class.java)
         if (system.getNotificationChannel(CHANNEL_ID) == null) {

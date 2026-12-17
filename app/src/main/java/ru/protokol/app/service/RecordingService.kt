@@ -23,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ru.protokol.app.MainActivity
 import ru.protokol.app.R
+import ru.protokol.app.domain.model.AudioQuality
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -58,7 +59,7 @@ class RecordingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> start()
+            ACTION_START -> start(AudioQuality.of(intent.getStringExtra(EXTRA_QUALITY)))
             ACTION_PAUSE -> pause()
             ACTION_RESUME -> resume()
             ACTION_STOP -> stop()
@@ -66,7 +67,7 @@ class RecordingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun start() {
+    private fun start(quality: AudioQuality) {
         if (recorder != null) return
         ServiceCompat.startForeground(
             this,
@@ -83,8 +84,8 @@ class RecordingService : Service() {
             mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             mr.setAudioChannels(1)
-            mr.setAudioSamplingRate(44_100)
-            mr.setAudioEncodingBitRate(64_000)
+            mr.setAudioSamplingRate(quality.sampleRate)
+            mr.setAudioEncodingBitRate(quality.bitRate)
             mr.setOutputFile(output.absolutePath)
             mr.prepare()
             mr.start()
@@ -215,6 +216,7 @@ class RecordingService : Service() {
 
     companion object {
         const val ACTION_START = "ru.protokol.app.recording.START"
+        const val EXTRA_QUALITY = "quality"
         const val ACTION_PAUSE = "ru.protokol.app.recording.PAUSE"
         const val ACTION_RESUME = "ru.protokol.app.recording.RESUME"
         const val ACTION_STOP = "ru.protokol.app.recording.STOP"

@@ -1,6 +1,7 @@
 package ru.protokol.app.domain.repository
 
 import kotlinx.coroutines.flow.Flow
+import ru.protokol.app.domain.model.ExportFormat
 import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.LoginProviders
 import ru.protokol.app.domain.model.Meeting
@@ -60,6 +61,9 @@ interface MeetingRepository {
 
     /** Пересчитать итоги с учётом документов. Ход — через [observeProcessing]. */
     suspend fun resummarize(meetingId: String): Result<Unit>
+
+    /** Скачивает протокол файлом во временную папку — дальше его можно отправить через «Поделиться». */
+    suspend fun exportProtocol(meetingId: String, format: ExportFormat, withTranscript: Boolean): Result<LocalFile>
 
     /** Стирает локальный кэш (выход из аккаунта). */
     suspend fun clearLocal()

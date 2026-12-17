@@ -8,7 +8,6 @@
     <string name="action_save">Сохранить</string>
     <string name="action_cancel">Отмена</string>
     <string name="action_close">Закрыть</string>
-    <string name="coming_soon">Скоро будет</string>
     <string name="date_today_at">Сегодня, %1$s</string>
     <string name="date_yesterday_at">Вчера, %1$s</string>
     <string name="duration_minutes">%1$d мин</string>
@@ -96,6 +95,15 @@
     <string name="section_tasks">Задачи</string>
     <string name="section_participants">Участники</string>
     <string name="action_share_protocol">Поделиться протоколом</string>
+    <string name="share_sheet_title">Поделиться протоколом</string>
+    <string name="share_as_text">Текстом</string>
+    <string name="share_as_text_hint">Кратко, решения и задачи — в сообщение или письмо</string>
+    <string name="share_as_docx">Документ Word</string>
+    <string name="share_as_docx_hint">Файл .docx, можно дописать и распечатать</string>
+    <string name="share_as_pdf">PDF</string>
+    <string name="share_as_pdf_hint">Готовый к печати файл, откроется на любом устройстве</string>
+    <string name="share_with_transcript">Добавить расшифровку</string>
+    <string name="share_with_transcript_hint">Полный текст встречи по участникам</string>
     <string name="share_chooser_title">Отправить протокол</string>
     <string name="rename_speaker_title">Переименовать спикера</string>
     <string name="rename_speaker_hint">Имя спикера</string>
@@ -182,4 +190,59 @@
     <string name="login_or">или</string>
     <string name="login_with_vk">Войти с VK ID</string>
     <string name="login_with_yandex">Войти с Яндекс ID</string>
+    <!-- Настройки -->
+    <string name="settings_notify_ready">Когда протокол готов</string>
+    <string name="settings_notify_ready_hint">Уведомление, если обработка закончилась, пока приложение свёрнуто</string>
+    <string name="settings_notify_system_off">Уведомления для «Протокола» выключены в настройках телефона — включите их, иначе сообщения не придут.</string>
+    <string name="settings_notify_recording_hint">Во время записи уведомление показывается всегда: без него Android остановит запись в фоне.</string>
+    <string name="settings_notify_system">Настройки уведомлений телефона</string>
+
+    <string name="settings_language_intro">На каком языке говорят на встречах. Язык подсказывает модели, как распознавать речь.</string>
+    <string name="language_ru">Русский</string>
+    <string name="language_en">Английский</string>
+    <string name="language_auto">Определять автоматически</string>
+    <string name="language_auto_hint">Для встреч на нескольких языках, точность чуть ниже</string>
+    <string name="settings_language_note">Настройка действует для новых записей. Итоги и задачи всегда пишутся по-русски.</string>
+
+    <string name="settings_audio_intro">Чем выше качество, тем больше файл и дольше отправка. Для расшифровки хватает стандартного.</string>
+    <string name="audio_economy">Экономное</string>
+    <string name="audio_standard">Стандартное</string>
+    <string name="audio_high">Высокое</string>
+    <string name="audio_quality_hint">%1$s кГц · %2$d кбит/с · около %3$d МБ за час</string>
+    <string name="settings_audio_note">Экономное подойдёт при слабом интернете. Высокое — если в комнате шумно или говорят издалека.</string>
+
+    <string name="storage_pending">Ждут отправки</string>
+    <string name="storage_pending_none">нет</string>
+    <string name="storage_cache">Временные файлы</string>
+    <string name="storage_explain">Запись хранится на телефоне только до отправки на сервер, потом удаляется. На сервере звук тоже удаляется сразу после обработки — остаются текст, итоги и задачи. Временные файлы — это скачанные протоколы и документы перед отправкой, их можно удалить.</string>
+    <string name="storage_clear">Удалить временные файлы</string>
+    <string name="storage_cleared">Временные файлы удалены</string>
+
+    <string name="privacy_what_title">Что мы храним</string>
+    <string name="privacy_what_text">Имя и почту для входа. Расшифровки, итоги, задачи и текст документов, которые вы прикрепили к встречам.</string>
+    <string name="privacy_where_title">Где и кто обрабатывает</string>
+    <string name="privacy_where_text">Данные хранятся на сервере приложения в Нидерландах. Для распознавания речи и составления итогов запись и текст передаются моделям через сервис OpenRouter. Мы не продаём данные и не используем их для рекламы.</string>
+    <string name="privacy_audio_title">Аудиозаписи</string>
+    <string name="privacy_audio_text">Звук удаляется с сервера сразу после обработки. Микрофон включается только после нажатия «Начать запись».</string>
+    <string name="privacy_delete_title">Удаление</string>
+    <string name="privacy_delete_text">Встречу можно удалить из архива. Кнопка «Удалить аккаунт» в профиле стирает аккаунт и все встречи без возможности восстановления.</string>
+    <string name="privacy_change_password">Сменить пароль</string>
+    <string name="privacy_change_password_hint">Код для смены пароля придёт на %1$s. После смены остальные устройства выйдут из аккаунта.</string>
+
+    <string name="help_write_support">Написать в поддержку</string>
+    <string name="help_support_hint">Или напишите на %1$s — ответим в течение пары дней.</string>
+    <string name="help_mail_subject">Протокол: вопрос</string>
+    <string name="support_email" translatable="false">protocol.app@mail.ru</string>
+    <string name="faq_q_how">Как записать встречу?</string>
+    <string name="faq_a_how">На главном экране нажмите «Начать запись» и положите телефон в центр стола. Во время записи можно ставить метки на важных моментах и прикрепить документ к встрече. Можно и загрузить готовую запись — кнопка импорта на главной.</string>
+    <string name="faq_q_time">Сколько ждать протокол?</string>
+    <string name="faq_a_time">Обычно пару минут. Часовая встреча обрабатывается примерно за 5–10 минут. Приложение можно свернуть — пришлём уведомление, когда всё готово.</string>
+    <string name="faq_q_speakers">Как подписать участников?</string>
+    <string name="faq_a_speakers">Нейросеть сама различает голоса и старается понять имена из разговора. Если имя не угадано, откройте вкладку «Текст» и нажмите на участника, чтобы переименовать.</string>
+    <string name="faq_q_documents">Зачем прикреплять документы?</string>
+    <string name="faq_a_documents">Повестка, договор или презентация помогают точнее распознать термины и имена и учесть их в итогах. Если документ добавлен после обработки, нажмите «Пересчитать итоги».</string>
+    <string name="faq_q_minutes">Что такое минуты в профиле?</string>
+    <string name="faq_a_minutes">Каждый месяц доступно 15 бесплатных минут записи. Счётчик обнуляется первого числа.</string>
+    <string name="faq_q_offline">Работает ли без интернета?</string>
+    <string name="faq_a_offline">Записывать можно без сети: запись сохранится на телефоне и отправится сама, когда интернет появится. Для расшифровки и итогов сеть нужна. Архив встреч открывается и без интернета.</string>
 </resources>
