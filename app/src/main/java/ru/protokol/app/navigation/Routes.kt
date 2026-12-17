@@ -38,6 +38,10 @@ data object TasksRoute
 @Serializable
 data object ProfileRoute
 
+/** Раздел настроек; `section` — имя из [ru.protokol.app.feature.settings.SettingsSection]. */
+@Serializable
+data class SettingsRoute(val section: String)
+
 @Serializable
 data object RecorderRoute
 

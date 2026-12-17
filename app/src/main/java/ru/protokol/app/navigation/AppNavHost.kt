@@ -38,6 +38,7 @@ import ru.protokol.app.feature.meetings.MeetingsScreen
 import ru.protokol.app.feature.processing.ProcessingScreen
 import ru.protokol.app.feature.profile.ProfileScreen
 import ru.protokol.app.feature.recorder.RecorderScreen
+import ru.protokol.app.feature.settings.SettingsScreen
 import ru.protokol.app.feature.tasks.TasksScreen
 
 @Composable
@@ -145,11 +146,18 @@ fun AppNavHost(
             }
             composable<ProfileRoute> {
                 ProfileScreen(
+                    onOpenSettings = { section -> navController.navigate(SettingsRoute(section.name)) },
                     onLoggedOut = {
                         navController.navigate(LoginRoute) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     },
+                )
+            }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onChangePassword = { email -> navController.navigate(ForgotPasswordRoute(email)) },
                 )
             }
             composable<RecorderRoute> {

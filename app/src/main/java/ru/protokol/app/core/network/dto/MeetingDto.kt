@@ -52,6 +52,8 @@ data class CreateMeetingRequest(
     val startedAt: String,
     val durationSec: Int,
     val marks: List<Long> = emptyList(),
+    /** «ru», «en» или «auto». */
+    val language: String? = null,
 )
 
 @Serializable

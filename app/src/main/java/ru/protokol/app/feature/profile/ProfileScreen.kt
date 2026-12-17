@@ -53,15 +53,16 @@ import ru.protokol.app.core.designsystem.component.Avatar
 import ru.protokol.app.core.designsystem.component.ProtokolCard
 import ru.protokol.app.core.designsystem.component.SectionHeader
 import ru.protokol.app.data.fake.FakeData
+import ru.protokol.app.feature.settings.SettingsSection
 
 @Composable
 fun ProfileScreen(
+    onOpenSettings: (SettingsSection) -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val comingSoon = stringResource(R.string.coming_soon)
 
     LaunchedEffect(state.isLoggedOut) {
         if (state.isLoggedOut) {
@@ -72,7 +73,7 @@ fun ProfileScreen(
 
     ProfileContent(
         state = state,
-        onSettingClick = { Toast.makeText(context, comingSoon, Toast.LENGTH_SHORT).show() }, // TODO: экраны настроек
+        onSettingClick = onOpenSettings,
         onLogout = viewModel::onLogout,
         onDeleteAccount = viewModel::onDeleteAccount,
     )
@@ -98,21 +99,19 @@ fun ProfileScreen(
     }
 }
 
-private data class SettingItem(val icon: ImageVector, val titleRes: Int)
-
-private val settings = listOf(
-    SettingItem(Icons.Rounded.Notifications, R.string.settings_notifications),
-    SettingItem(Icons.Rounded.Translate, R.string.settings_language),
-    SettingItem(Icons.Rounded.GraphicEq, R.string.settings_audio_quality),
-    SettingItem(Icons.Rounded.Storage, R.string.settings_storage),
-    SettingItem(Icons.Rounded.Lock, R.string.settings_privacy),
-    SettingItem(Icons.Rounded.SupportAgent, R.string.settings_help),
+private val settingIcons = mapOf(
+    SettingsSection.NOTIFICATIONS to Icons.Rounded.Notifications,
+    SettingsSection.LANGUAGE to Icons.Rounded.Translate,
+    SettingsSection.AUDIO to Icons.Rounded.GraphicEq,
+    SettingsSection.STORAGE to Icons.Rounded.Storage,
+    SettingsSection.PRIVACY to Icons.Rounded.Lock,
+    SettingsSection.HELP to Icons.Rounded.SupportAgent,
 )
 
 @Composable
 private fun ProfileContent(
     state: ProfileUiState,
-    onSettingClick: (Int) -> Unit,
+    onSettingClick: (SettingsSection) -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
@@ -171,12 +170,12 @@ private fun ProfileContent(
         SectionHeader(stringResource(R.string.settings_header), uppercase = true)
         Spacer(Modifier.height(4.dp))
         ProtokolCard {
-            settings.forEachIndexed { index, item ->
+            SettingsSection.entries.forEachIndexed { index, section ->
                 if (index > 0) HorizontalDivider(color = ProtokolTheme.colors.line)
                 SettingRow(
-                    icon = item.icon,
-                    title = stringResource(item.titleRes),
-                    onClick = { onSettingClick(item.titleRes) },
+                    icon = settingIcons.getValue(section),
+                    title = stringResource(section.titleRes),
+                    onClick = { onSettingClick(section) },
                 )
             }
         }

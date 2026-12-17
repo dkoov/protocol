@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 import ru.protokol.app.core.files.LocalFiles
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
+import ru.protokol.app.domain.model.ExportFormat
+import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.Speaker
 import ru.protokol.app.domain.repository.MeetingRepository
 import ru.protokol.app.domain.repository.TaskRepository
@@ -42,6 +44,9 @@ class MeetingDetailsViewModel @Inject constructor(
         val renamingMeeting: Boolean = false,
         val addingDocument: Boolean = false,
         val message: UiMessage? = null,
+        val shareSheet: Boolean = false,
+        val exporting: ExportFormat? = null,
+        val exported: LocalFile? = null,
     )
 
     private val local = MutableStateFlow(LocalState())
@@ -62,6 +67,9 @@ class MeetingDetailsViewModel @Inject constructor(
             documents = documents,
             isAddingDocument = l.addingDocument,
             message = l.message,
+            isShareSheetOpen = l.shareSheet,
+            exportingFormat = l.exporting,
+            exportedFile = l.exported,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeetingDetailsUiState())
 
@@ -132,4 +140,21 @@ class MeetingDetailsViewModel @Inject constructor(
     }
 
     fun onMessageShown() = local.update { it.copy(message = null) }
+
+    fun onShareClick() = local.update { it.copy(shareSheet = true) }
+
+    fun onShareDismiss() = local.update { it.copy(shareSheet = false) }
+
+    /** Скачивает протокол файлом; когда файл готов, экран откроет системное «Поделиться». */
+    fun onExport(format: ExportFormat, withTranscript: Boolean) {
+        if (local.value.exporting != null) return
+        local.update { it.copy(exporting = format) }
+        viewModelScope.launch {
+            meetingRepository.exportProtocol(meetingId, format, withTranscript)
+                .onSuccess { file -> local.update { it.copy(exporting = null, shareSheet = false, exported = file) } }
+                .onFailure { e -> local.update { it.copy(exporting = null, message = e.toUiMessage()) } }
+        }
+    }
+
+    fun onExportShared() = local.update { it.copy(exported = null) }
 }

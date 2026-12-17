@@ -1,6 +1,11 @@
 package ru.protokol.app.data.remote
 
+import android.content.Context
 import androidx.room.withTransaction
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +19,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import ru.protokol.app.core.database.MeetingDao
+import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.core.database.MeetingEntity
 import ru.protokol.app.core.database.ProtokolDatabase
 import ru.protokol.app.core.network.ApiException
@@ -26,6 +32,7 @@ import ru.protokol.app.core.network.mapper.parseLocalDateTime
 import ru.protokol.app.core.network.mapper.toDomain
 import ru.protokol.app.core.network.mapper.toIsoUtc
 import ru.protokol.app.core.network.runApi
+import ru.protokol.app.domain.model.ExportFormat
 import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.Meeting
 import ru.protokol.app.domain.model.MeetingDocument
@@ -52,6 +59,8 @@ class RemoteMeetingRepository @Inject constructor(
     private val api: ProtokolApi,
     private val db: ProtokolDatabase,
     private val dao: MeetingDao,
+    private val prefs: UserPreferencesDataSource,
+    @ApplicationContext private val context: Context,
 ) : MeetingRepository {
 
     /** Полные встречи, которые уже открывали: id → встреча с итогами и репликами. */
@@ -106,6 +115,7 @@ class RemoteMeetingRepository @Inject constructor(
                 startedAt = startedAt.toIsoUtc(),
                 durationSec = durationSec,
                 marks = marks,
+                language = prefs.transcriptionLanguage.first().code,
             ),
         )
         dao.upsert(
@@ -210,6 +220,25 @@ class RemoteMeetingRepository @Inject constructor(
         runApi { api.deleteDocument(meetingId, documentId) }.map {
             documents.update { map -> map + (meetingId to map[meetingId].orEmpty().filterNot { it.id == documentId }) }
         }
+
+    override suspend fun exportProtocol(
+        meetingId: String,
+        format: ExportFormat,
+        withTranscript: Boolean,
+    ): Result<LocalFile> = runApi {
+        val title = details.value[meetingId]?.title ?: dao.getById(meetingId)?.title ?: "Протокол"
+        val name = title.replace(Regex("""[\\/:*?"<>|\s]+"""), " ").trim().take(80).ifEmpty { "Протокол" } +
+            "." + format.extension
+        api.exportMeeting(meetingId, format.query, withTranscript, ZoneId.systemDefault().id).use { body ->
+            withContext(Dispatchers.IO) {
+                val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+                dir.listFiles()?.forEach { it.delete() } // прошлые выгрузки не копим
+                val file = File(dir, name)
+                body.byteStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+                LocalFile(path = file.absolutePath, displayName = name, mimeType = format.mimeType)
+            }
+        }
+    }
 
     override suspend fun resummarize(meetingId: String): Result<Unit> =
         runApi { api.resummarize(meetingId) }.map { response ->

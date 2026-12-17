@@ -3,6 +3,8 @@ package ru.protokol.app.feature.meetingdetails
 import androidx.annotation.StringRes
 import ru.protokol.app.R
 import ru.protokol.app.core.ui.UiMessage
+import ru.protokol.app.domain.model.ExportFormat
+import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.Meeting
 import ru.protokol.app.domain.model.MeetingDocument
 import ru.protokol.app.domain.model.MeetingStatus
@@ -28,6 +30,12 @@ data class MeetingDetailsUiState(
     val isAddingDocument: Boolean = false,
     /** Одноразовое сообщение (ошибка загрузки документа и т. п.). */
     val message: UiMessage? = null,
+    /** Открыто окно «Поделиться» с выбором формата. */
+    val isShareSheetOpen: Boolean = false,
+    /** Какой файл сейчас собирается на сервере. */
+    val exportingFormat: ExportFormat? = null,
+    /** Скачанный файл, который надо отдать в системное «Поделиться». */
+    val exportedFile: LocalFile? = null,
 ) {
     /** Итоги пересчитываются — показываем старые с пометкой «обновляем». */
     val isResummarizing: Boolean
