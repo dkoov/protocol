@@ -12,6 +12,8 @@ data class RegisterUiState(
     val isLoading: Boolean = false,
     val error: UiMessage? = null,
     val isRegistered: Boolean = false,
+    /** Не null → на почту ушёл код, пора на экран ввода. */
+    val verifyEmail: String? = null,
 ) {
     val canSubmit: Boolean
         get() = name.isNotBlank() && email.isNotBlank() && password.isNotBlank() && consentGiven && !isLoading

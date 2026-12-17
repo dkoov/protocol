@@ -38,9 +38,41 @@ data class AuthResponseDto(
 data class UserDto(
     val id: String,
     val name: String,
-    val email: String,
+    /** Нет у входа через VK ID без доступа к почте. */
+    val email: String? = null,
     val minutesUsed: Int,
     val minutesLimit: Int,
     /** ISO 8601, UTC. */
     val createdAt: String,
+)
+
+/**
+ * Ответ на регистрацию: либо сразу вход (201, есть [user] и [tokens]),
+ * либо нужно подтвердить почту кодом (202, [verificationRequired] = true).
+ */
+@Serializable
+data class RegisterResponseDto(
+    val user: UserDto? = null,
+    val tokens: TokenPairDto? = null,
+    val verificationRequired: Boolean = false,
+    val email: String? = null,
+)
+
+@Serializable
+data class EmailRequest(val email: String)
+
+@Serializable
+data class VerifyEmailRequest(val email: String, val code: String)
+
+@Serializable
+data class ResetPasswordRequest(val email: String, val code: String, val newPassword: String)
+
+@Serializable
+data class OAuthExchangeRequest(val code: String)
+
+@Serializable
+data class AuthProvidersDto(
+    val email: Boolean = true,
+    val vk: Boolean = false,
+    val yandex: Boolean = false,
 )

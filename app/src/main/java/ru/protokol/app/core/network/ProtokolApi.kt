@@ -10,7 +10,13 @@ import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import ru.protokol.app.core.network.dto.AuthProvidersDto
 import ru.protokol.app.core.network.dto.AuthResponseDto
+import ru.protokol.app.core.network.dto.EmailRequest
+import ru.protokol.app.core.network.dto.OAuthExchangeRequest
+import ru.protokol.app.core.network.dto.RegisterResponseDto
+import ru.protokol.app.core.network.dto.ResetPasswordRequest
+import ru.protokol.app.core.network.dto.VerifyEmailRequest
 import ru.protokol.app.core.network.dto.CreateMeetingRequest
 import ru.protokol.app.core.network.dto.LoginRequest
 import ru.protokol.app.core.network.dto.MeetingDocumentDto
@@ -42,7 +48,26 @@ interface ProtokolApi {
     // ------------------------------------------------------------ auth
 
     @POST("auth/register")
-    suspend fun register(@Body body: RegisterRequest): AuthResponseDto
+    suspend fun register(@Body body: RegisterRequest): RegisterResponseDto
+
+    @POST("auth/email/verify")
+    suspend fun verifyEmail(@Body body: VerifyEmailRequest): AuthResponseDto
+
+    @POST("auth/email/resend")
+    suspend fun resendCode(@Body body: EmailRequest)
+
+    @POST("auth/password/forgot")
+    suspend fun forgotPassword(@Body body: EmailRequest)
+
+    @POST("auth/password/reset")
+    suspend fun resetPassword(@Body body: ResetPasswordRequest): AuthResponseDto
+
+    @GET("auth/providers")
+    suspend fun getAuthProviders(): AuthProvidersDto
+
+    /** Одноразовый код из ссылки protokol://auth?code=… после входа через VK ID или Яндекс ID. */
+    @POST("auth/oauth/exchange")
+    suspend fun oauthExchange(@Body body: OAuthExchangeRequest): AuthResponseDto
 
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): AuthResponseDto

@@ -2,14 +2,17 @@ package ru.protokol.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import ru.protokol.app.core.designsystem.ProtokolTheme
+import ru.protokol.app.core.ui.asString
 import ru.protokol.app.navigation.AppNavHost
 
 @AndroidEntryPoint
@@ -25,6 +28,14 @@ class MainActivity : ComponentActivity() {
             ProtokolTheme {
                 val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
                 val openMeetingId by viewModel.openMeetingId.collectAsStateWithLifecycle()
+                val authError by viewModel.authError.collectAsStateWithLifecycle()
+                authError?.let { error ->
+                    val text = error.asString()
+                    LaunchedEffect(error) {
+                        Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
+                        viewModel.onAuthErrorShown()
+                    }
+                }
                 // Пока DataStore не прочитан, ничего не рисуем — это доли секунды.
                 isLoggedIn?.let {
                     AppNavHost(
@@ -42,9 +53,17 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
-    /** Нажали на уведомление «Итоги готовы» — открываем эту встречу. */
+    /**
+     * Нажали на уведомление «Итоги готовы» — открываем встречу.
+     * Вернулись из браузера после входа через VK/Яндекс — завершаем вход.
+     */
     private fun handleIntent(intent: Intent?) {
         intent?.getStringExtra(EXTRA_MEETING_ID)?.let(viewModel::openMeeting)
+        val data = intent?.data
+        if (data != null && data.scheme == "protokol" && data.host == "auth") {
+            viewModel.onExternalLoginReturn(data.getQueryParameter("code"), data.getQueryParameter("error"))
+            intent.data = null // чтобы при повороте экрана не обработать ссылку второй раз
+        }
     }
 
     companion object {

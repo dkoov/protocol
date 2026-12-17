@@ -6,13 +6,20 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ru.protokol.app.core.datastore.UserPreferencesDataSource
+import ru.protokol.app.core.network.ApiBaseUrl
 import ru.protokol.app.core.network.ProtokolApi
 import ru.protokol.app.core.network.dto.AuthResponseDto
+import ru.protokol.app.core.network.dto.EmailRequest
 import ru.protokol.app.core.network.dto.LoginRequest
+import ru.protokol.app.core.network.dto.OAuthExchangeRequest
 import ru.protokol.app.core.network.dto.RefreshRequest
 import ru.protokol.app.core.network.dto.RegisterRequest
+import ru.protokol.app.core.network.dto.ResetPasswordRequest
+import ru.protokol.app.core.network.dto.VerifyEmailRequest
 import ru.protokol.app.core.network.mapper.toDomain
 import ru.protokol.app.core.network.runApi
+import ru.protokol.app.domain.model.LoginProviders
+import ru.protokol.app.domain.model.RegisterOutcome
 import ru.protokol.app.domain.model.User
 import ru.protokol.app.domain.repository.AuthRepository
 import ru.protokol.app.domain.repository.MeetingRepository
@@ -24,6 +31,7 @@ import javax.inject.Singleton
 @Singleton
 class RemoteAuthRepository @Inject constructor(
     private val api: ProtokolApi,
+    private val baseUrl: ApiBaseUrl,
     private val prefs: UserPreferencesDataSource,
     private val meetings: MeetingRepository,
     private val tasks: TaskRepository,
@@ -46,8 +54,34 @@ class RemoteAuthRepository @Inject constructor(
         email: String,
         password: String,
         consentGiven: Boolean,
-    ): Result<Unit> =
-        runApi { api.register(RegisterRequest(name, email, password, consentGiven)) }.map { startSession(it) }
+    ): Result<RegisterOutcome> =
+        runApi { api.register(RegisterRequest(name, email, password, consentGiven)) }.map { r ->
+            if (r.user != null && r.tokens != null) {
+                startSession(AuthResponseDto(r.user, r.tokens))
+                RegisterOutcome.LoggedIn
+            } else {
+                RegisterOutcome.NeedsVerification(r.email ?: email)
+            }
+        }
+
+    override suspend fun verifyEmail(email: String, code: String): Result<Unit> =
+        runApi { api.verifyEmail(VerifyEmailRequest(email, code.trim())) }.map { startSession(it) }
+
+    override suspend fun resendCode(email: String): Result<Unit> = runApi { api.resendCode(EmailRequest(email)) }
+
+    override suspend fun forgotPassword(email: String): Result<Unit> =
+        runApi { api.forgotPassword(EmailRequest(email)) }
+
+    override suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> =
+        runApi { api.resetPassword(ResetPasswordRequest(email, code.trim(), newPassword)) }.map { startSession(it) }
+
+    override suspend fun loginProviders(): Result<LoginProviders> =
+        runApi { api.getAuthProviders() }.map { LoginProviders(vk = it.vk, yandex = it.yandex) }
+
+    override fun externalLoginUrl(provider: String): String = baseUrl.value + "auth/oauth/$provider/start"
+
+    override suspend fun completeExternalLogin(code: String): Result<Unit> =
+        runApi { api.oauthExchange(OAuthExchangeRequest(code)) }.map { startSession(it) }
 
     override suspend fun refreshUser(): Result<Unit> =
         runApi { api.getMe() }.map { user.value = it.toDomain() }
