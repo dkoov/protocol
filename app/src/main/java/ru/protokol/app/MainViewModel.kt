@@ -8,13 +8,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import ru.protokol.app.core.ui.UiMessage
+import ru.protokol.app.core.ui.toUiMessage
 import ru.protokol.app.domain.repository.AuthRepository
 import javax.inject.Inject
 
 /** Состояние сессии для навигации: null — ещё читаем DataStore, дальше вход или главная. */
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    authRepository: AuthRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
     val isLoggedIn: StateFlow<Boolean?> =
         authRepository.isLoggedIn.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -29,5 +32,24 @@ class MainViewModel @Inject constructor(
 
     fun onMeetingOpened() {
         _openMeetingId.value = null
+    }
+
+    /** Ошибка входа через VK/Яндекс — показать один раз. */
+    private val _authError = MutableStateFlow<UiMessage?>(null)
+    val authError: StateFlow<UiMessage?> = _authError.asStateFlow()
+
+    /** Вернулись из браузера по ссылке protokol://auth?code=… (или ?error=…). */
+    fun onExternalLoginReturn(code: String?, error: String?) {
+        if (code.isNullOrBlank()) {
+            _authError.value = UiMessage.Text(error ?: "Вход не удался")
+            return
+        }
+        viewModelScope.launch {
+            authRepository.completeExternalLogin(code).onFailure { e -> _authError.value = e.toUiMessage() }
+        }
+    }
+
+    fun onAuthErrorShown() {
+        _authError.value = null
     }
 }

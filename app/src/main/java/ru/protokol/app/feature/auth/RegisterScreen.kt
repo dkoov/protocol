@@ -43,15 +43,23 @@ import ru.protokol.app.core.designsystem.component.PrimaryButton
 @Composable
 fun RegisterScreen(
     onRegistered: () -> Unit,
+    onVerifyEmail: (email: String) -> Unit,
     onBack: () -> Unit,
     viewModel: RegisterViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.isRegistered) {
-        if (state.isRegistered) {
-            viewModel.onNavigated()
-            onRegistered()
+    LaunchedEffect(state.isRegistered, state.verifyEmail) {
+        when {
+            state.isRegistered -> {
+                viewModel.onNavigated()
+                onRegistered()
+            }
+            state.verifyEmail != null -> {
+                val email = state.verifyEmail.orEmpty()
+                viewModel.onNavigated()
+                onVerifyEmail(email)
+            }
         }
     }
 

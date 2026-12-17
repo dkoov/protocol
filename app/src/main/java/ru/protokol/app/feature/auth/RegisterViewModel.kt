@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import ru.protokol.app.R
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
+import ru.protokol.app.domain.model.RegisterOutcome
 import ru.protokol.app.domain.repository.AuthRepository
 import javax.inject.Inject
 
@@ -43,10 +44,17 @@ class RegisterViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             authRepository.register(state.name.trim(), state.email.trim(), state.password, state.consentGiven)
-                .onSuccess { _uiState.update { it.copy(isLoading = false, isRegistered = true) } }
+                .onSuccess { outcome ->
+                    _uiState.update {
+                        when (outcome) {
+                            RegisterOutcome.LoggedIn -> it.copy(isLoading = false, isRegistered = true)
+                            is RegisterOutcome.NeedsVerification -> it.copy(isLoading = false, verifyEmail = outcome.email)
+                        }
+                    }
+                }
                 .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.toUiMessage()) } }
         }
     }
 
-    fun onNavigated() = _uiState.update { it.copy(isRegistered = false) }
+    fun onNavigated() = _uiState.update { it.copy(isRegistered = false, verifyEmail = null) }
 }

@@ -6,6 +6,7 @@ import retrofit2.HttpException
 import ru.protokol.app.core.network.dto.ErrorDetailDto
 import ru.protokol.app.core.network.dto.ErrorDto
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Ошибка сервера в формате контракта. [code] — машинный код (`invalid_credentials`, `not_found`...),
@@ -44,12 +45,18 @@ class ApiException(
 
 /**
  * Выполняет запрос и превращает [HttpException] в [ApiException], а сетевые сбои оставляет [IOException].
+ * Любая другая ошибка (например, сервер прислал ответ, который эта версия приложения не понимает)
+ * тоже становится [Result.failure] — приложение покажет «Что-то пошло не так», а не упадёт.
  * Удобно в репозиториях: `runApi { api.getMe() }`.
  */
 suspend inline fun <T> runApi(crossinline block: suspend () -> T): Result<T> = try {
     Result.success(block())
+} catch (e: CancellationException) {
+    throw e // отмену корутины не глотаем
 } catch (e: HttpException) {
     Result.failure(ApiException.from(e))
 } catch (e: IOException) {
+    Result.failure(e)
+} catch (e: Exception) {
     Result.failure(e)
 }

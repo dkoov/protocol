@@ -28,8 +28,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ru.protokol.app.core.designsystem.ProtokolTheme
+import ru.protokol.app.feature.auth.ForgotPasswordScreen
 import ru.protokol.app.feature.auth.LoginScreen
 import ru.protokol.app.feature.auth.RegisterScreen
+import ru.protokol.app.feature.auth.VerifyEmailScreen
 import ru.protokol.app.feature.home.HomeScreen
 import ru.protokol.app.feature.meetingdetails.MeetingDetailsScreen
 import ru.protokol.app.feature.meetings.MeetingsScreen
@@ -59,13 +61,19 @@ fun AppNavHost(
     }
 
     // Сессия закончилась (выход или сервер отозвал токены) — возвращаемся на вход.
+    // Сессия появилась, пока открыт экран входа (вернулись из VK/Яндекса), — на главную.
     LaunchedEffect(isLoggedIn) {
-        val onAuthScreen = currentDestination?.hasRoute(LoginRoute::class) == true ||
-            currentDestination?.hasRoute(RegisterRoute::class) == true
-        if (!isLoggedIn && currentDestination != null && !onAuthScreen) {
+        val onAuthScreen = currentDestination?.let { d ->
+            d.hasRoute(LoginRoute::class) || d.hasRoute(RegisterRoute::class) ||
+                d.hasRoute(VerifyEmailRoute::class) || d.hasRoute(ForgotPasswordRoute::class)
+        } == true
+        if (currentDestination == null) return@LaunchedEffect
+        if (!isLoggedIn && !onAuthScreen) {
             navController.navigate(LoginRoute) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
+        } else if (isLoggedIn && onAuthScreen) {
+            navController.navigateToHomeClearing()
         }
     }
     // Нижняя навигация видна только на четырёх корневых вкладках
@@ -97,11 +105,26 @@ fun AppNavHost(
                 LoginScreen(
                     onLoggedIn = { navController.navigateToHomeClearing() },
                     onCreateAccount = { navController.navigate(RegisterRoute) },
+                    onVerifyEmail = { email -> navController.navigate(VerifyEmailRoute(email)) },
+                    onForgotPassword = { email -> navController.navigate(ForgotPasswordRoute(email)) },
                 )
             }
             composable<RegisterRoute> {
                 RegisterScreen(
                     onRegistered = { navController.navigateToHomeClearing() },
+                    onVerifyEmail = { email -> navController.navigate(VerifyEmailRoute(email)) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<VerifyEmailRoute> {
+                VerifyEmailScreen(
+                    onVerified = { navController.navigateToHomeClearing() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<ForgotPasswordRoute> {
+                ForgotPasswordScreen(
+                    onDone = { navController.navigateToHomeClearing() },
                     onBack = { navController.popBackStack() },
                 )
             }

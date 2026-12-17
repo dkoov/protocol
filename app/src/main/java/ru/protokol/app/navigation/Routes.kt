@@ -18,6 +18,14 @@ data object LoginRoute
 @Serializable
 data object RegisterRoute
 
+/** Ввод кода из письма для подтверждения почты. */
+@Serializable
+data class VerifyEmailRoute(val email: String)
+
+/** Сброс пароля по коду из письма. */
+@Serializable
+data class ForgotPasswordRoute(val email: String = "")
+
 @Serializable
 data object HomeRoute
 

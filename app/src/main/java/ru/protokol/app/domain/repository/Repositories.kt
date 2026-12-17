@@ -2,9 +2,11 @@ package ru.protokol.app.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 import ru.protokol.app.domain.model.LocalFile
+import ru.protokol.app.domain.model.LoginProviders
 import ru.protokol.app.domain.model.Meeting
 import ru.protokol.app.domain.model.MeetingDocument
 import ru.protokol.app.domain.model.ProcessingProgress
+import ru.protokol.app.domain.model.RegisterOutcome
 import ru.protokol.app.domain.model.Task
 import ru.protokol.app.domain.model.User
 import java.time.LocalDateTime
@@ -84,7 +86,25 @@ interface AuthRepository {
 
     suspend fun login(email: String, password: String): Result<Unit>
 
-    suspend fun register(name: String, email: String, password: String, consentGiven: Boolean): Result<Unit>
+    suspend fun register(name: String, email: String, password: String, consentGiven: Boolean): Result<RegisterOutcome>
+
+    /** Код из письма после регистрации. При успехе — сразу вход. */
+    suspend fun verifyEmail(email: String, code: String): Result<Unit>
+
+    suspend fun resendCode(email: String): Result<Unit>
+
+    suspend fun forgotPassword(email: String): Result<Unit>
+
+    /** Новый пароль по коду из письма. При успехе — сразу вход. */
+    suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit>
+
+    suspend fun loginProviders(): Result<LoginProviders>
+
+    /** Адрес, который открывается в браузере для входа через VK ID (`vk`) или Яндекс ID (`yandex`). */
+    fun externalLoginUrl(provider: String): String
+
+    /** Завершить вход через VK/Яндекс одноразовым кодом из ссылки protokol://auth?code=…. */
+    suspend fun completeExternalLogin(code: String): Result<Unit>
 
     /** Перечитывает профиль (минуты тарифа меняются после каждой записи). */
     suspend fun refreshUser(): Result<Unit>

@@ -42,7 +42,7 @@ fun MeetingStatusDto.toDomain(): MeetingStatus = when (this) {
 
 fun UserDto.toDomain(): User = User(
     name = name,
-    email = email,
+    email = email.orEmpty(),
     minutesUsed = minutesUsed,
     minutesLimit = minutesLimit,
 )

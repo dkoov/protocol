@@ -165,4 +165,21 @@
     <string name="recorder_documents">Документы: %1$d</string>
     <string name="recorder_add_document">Документ</string>
     <string name="error_documents_upload">Не все документы загрузились, их можно добавить на странице встречи</string>
+    <string name="verify_title">Подтвердите почту</string>
+    <string name="verify_subtitle">Мы отправили код из 6 цифр на %1$s. Если письма нет, проверьте «Спам».</string>
+    <string name="field_code">Код из письма</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="resend_code">Отправить код ещё раз</string>
+    <string name="resend_code_in">Отправить ещё раз через %1$d с</string>
+    <string name="code_sent">Новый код отправлен</string>
+    <string name="reset_title">Новый пароль</string>
+    <string name="reset_subtitle_email">Введите почту аккаунта — пришлём на неё код.</string>
+    <string name="reset_subtitle_code">Введите код из письма и придумайте новый пароль.</string>
+    <string name="field_new_password">Новый пароль</string>
+    <string name="action_send_code">Получить код</string>
+    <string name="action_save_password">Сохранить пароль</string>
+    <string name="error_code_format">Код — 6 цифр из письма</string>
+    <string name="login_or">или</string>
+    <string name="login_with_vk">Войти с VK ID</string>
+    <string name="login_with_yandex">Войти с Яндекс ID</string>
 </resources>

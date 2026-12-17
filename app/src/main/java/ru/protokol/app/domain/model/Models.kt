@@ -97,3 +97,14 @@ data class ProcessingProgress(
     val progress: Float,
     val error: String? = null,
 )
+
+/** Чем закончилась регистрация. */
+sealed interface RegisterOutcome {
+    data object LoggedIn : RegisterOutcome
+
+    /** На почту ушёл код — без него войти нельзя. */
+    data class NeedsVerification(val email: String) : RegisterOutcome
+}
+
+/** Какие способы входа включены на сервере. */
+data class LoginProviders(val vk: Boolean = false, val yandex: Boolean = false)

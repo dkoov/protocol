@@ -76,6 +76,13 @@ class DtoParsingTest {
     }
 
     @Test
+    fun `unexpected response becomes failure instead of crash`() = kotlinx.coroutines.runBlocking {
+        // Так выглядел вылет: старое приложение ждало токены, а сервер ответил «подтвердите почту».
+        val result = runApi { json.decodeFromString<ru.protokol.app.core.network.dto.AuthResponseDto>("""{"verificationRequired":true}""") }
+        assertTrue(result.isFailure)
+    }
+
+    @Test
     fun `local time round-trips through utc`() {
         val moscow = ZoneId.of("Europe/Moscow")
         val local = LocalDateTime.of(2026, 11, 17, 13, 0)
