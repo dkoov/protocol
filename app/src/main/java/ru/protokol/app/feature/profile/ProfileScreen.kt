@@ -54,10 +54,14 @@ import ru.protokol.app.core.designsystem.component.ProtokolCard
 import ru.protokol.app.core.designsystem.component.SectionHeader
 import ru.protokol.app.data.fake.FakeData
 import ru.protokol.app.feature.settings.SettingsSection
+import ru.protokol.app.feature.billing.formatLongDate
+import ru.protokol.app.domain.model.Plan
+import androidx.compose.material.icons.rounded.WorkspacePremium
 
 @Composable
 fun ProfileScreen(
     onOpenSettings: (SettingsSection) -> Unit,
+    onOpenBilling: () -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -74,6 +78,7 @@ fun ProfileScreen(
     ProfileContent(
         state = state,
         onSettingClick = onOpenSettings,
+        onOpenBilling = onOpenBilling,
         onLogout = viewModel::onLogout,
         onDeleteAccount = viewModel::onDeleteAccount,
     )
@@ -114,6 +119,7 @@ private fun ProfileContent(
     onSettingClick: (SettingsSection) -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
+    onOpenBilling: () -> Unit = {},
 ) {
     val user = state.user
     Column(
@@ -162,7 +168,20 @@ private fun ProfileContent(
                 drawStopIndicator = {},
             )
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.profile_minutes_hint), style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
+            val hint = buildList {
+                val until = user?.proUntil
+                if (user?.plan == Plan.PRO && until != null) add(stringResource(R.string.profile_plan_pro, formatLongDate(until)))
+                if ((user?.bonusMinutes ?: 0) > 0) add(stringResource(R.string.profile_bonus, user?.bonusMinutes ?: 0))
+                add(stringResource(R.string.profile_minutes_hint))
+            }.joinToString(" · ")
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
+            HorizontalDivider(Modifier.padding(top = 12.dp), color = ProtokolTheme.colors.line)
+            SettingRow(
+                icon = Icons.Rounded.WorkspacePremium,
+                title = stringResource(R.string.profile_billing),
+                onClick = onOpenBilling,
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
         Spacer(Modifier.height(20.dp))
 

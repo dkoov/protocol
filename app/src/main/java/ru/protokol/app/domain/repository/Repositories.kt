@@ -1,7 +1,9 @@
 package ru.protokol.app.domain.repository
 
 import kotlinx.coroutines.flow.Flow
+import ru.protokol.app.domain.model.BillingCatalog
 import ru.protokol.app.domain.model.ExportFormat
+import ru.protokol.app.domain.model.Payment
 import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.model.LoginProviders
 import ru.protokol.app.domain.model.Meeting
@@ -117,4 +119,14 @@ interface AuthRepository {
 
     /** Удаляет аккаунт и все данные на сервере, затем выходит. */
     suspend fun deleteAccount(): Result<Unit>
+}
+
+/** Тарифы и оплата. Сама оплата идёт в браузере, приложение потом спрашивает статус. */
+interface BillingRepository {
+    suspend fun catalog(): Result<BillingCatalog>
+
+    /** Создаёт платёж; в ответе — ссылка на страницу оплаты. */
+    suspend fun startPayment(productId: String): Result<Payment>
+
+    suspend fun payment(paymentId: String): Result<Payment>
 }

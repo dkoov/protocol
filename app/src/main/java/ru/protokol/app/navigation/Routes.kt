@@ -42,6 +42,10 @@ data object ProfileRoute
 @Serializable
 data class SettingsRoute(val section: String)
 
+/** Тарифы и минуты; `paymentId` — платёж, с оплаты которого вернулись по ссылке. */
+@Serializable
+data class BillingRoute(val paymentId: String? = null)
+
 @Serializable
 data object RecorderRoute
 

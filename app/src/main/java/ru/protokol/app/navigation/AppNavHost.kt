@@ -29,6 +29,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.feature.auth.ForgotPasswordScreen
+import ru.protokol.app.feature.billing.BillingScreen
 import ru.protokol.app.feature.auth.LoginScreen
 import ru.protokol.app.feature.auth.RegisterScreen
 import ru.protokol.app.feature.auth.VerifyEmailScreen
@@ -46,6 +47,8 @@ fun AppNavHost(
     isLoggedIn: Boolean,
     openMeetingId: String? = null,
     onMeetingOpened: () -> Unit = {},
+    billingReturnPaymentId: String? = null,
+    onBillingReturnHandled: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -59,6 +62,17 @@ fun AppNavHost(
             navController.navigate(MeetingDetailsRoute(openMeetingId)) { launchSingleTop = true }
             onMeetingOpened()
         }
+    }
+
+    // Вернулись со страницы оплаты. Если экран тарифов уже открыт, он сам проверит платёж при возврате;
+    // если нет (Android выгрузил приложение, пока шла оплата) — открываем его с этим платежом.
+    LaunchedEffect(billingReturnPaymentId, isLoggedIn, currentDestination) {
+        val paymentId = billingReturnPaymentId ?: return@LaunchedEffect
+        if (!isLoggedIn || currentDestination == null) return@LaunchedEffect
+        if (!currentDestination.hasRoute(BillingRoute::class)) {
+            navController.navigate(BillingRoute(paymentId)) { launchSingleTop = true }
+        }
+        onBillingReturnHandled()
     }
 
     // Сессия закончилась (выход или сервер отозвал токены) — возвращаемся на вход.
@@ -147,12 +161,16 @@ fun AppNavHost(
             composable<ProfileRoute> {
                 ProfileScreen(
                     onOpenSettings = { section -> navController.navigate(SettingsRoute(section.name)) },
+                    onOpenBilling = { navController.navigate(BillingRoute()) },
                     onLoggedOut = {
                         navController.navigate(LoginRoute) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     },
                 )
+            }
+            composable<BillingRoute> {
+                BillingScreen(onBack = { navController.popBackStack() })
             }
             composable<SettingsRoute> {
                 SettingsScreen(

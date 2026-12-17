@@ -20,6 +20,9 @@ import ru.protokol.app.core.network.dto.RegisterResponseDto
 import ru.protokol.app.core.network.dto.ResetPasswordRequest
 import ru.protokol.app.core.network.dto.VerifyEmailRequest
 import ru.protokol.app.core.network.dto.CreateMeetingRequest
+import ru.protokol.app.core.network.dto.CreatePaymentRequest
+import ru.protokol.app.core.network.dto.PaymentDto
+import ru.protokol.app.core.network.dto.ProductListDto
 import ru.protokol.app.core.network.dto.LoginRequest
 import ru.protokol.app.core.network.dto.MeetingDocumentDto
 import ru.protokol.app.core.network.dto.MeetingDocumentListDto
@@ -87,6 +90,17 @@ interface ProtokolApi {
 
     @DELETE("users/me")
     suspend fun deleteMe()
+
+    // ------------------------------------------------------------ billing
+
+    @GET("billing/products")
+    suspend fun getProducts(): ProductListDto
+
+    @POST("billing/payments")
+    suspend fun createPayment(@Body body: CreatePaymentRequest): PaymentDto
+
+    @GET("billing/payments/{paymentId}")
+    suspend fun getPayment(@Path("paymentId") paymentId: String): PaymentDto
 
     // ------------------------------------------------------------ meetings
 

@@ -35,6 +35,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="protokol" android:host="auth" />
             </intent-filter>
+            <!-- Возврат со страницы оплаты: protokol://billing?payment=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="protokol" android:host="billing" />
+            </intent-filter>
         </activity>
 
         <service

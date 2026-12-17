@@ -34,6 +34,18 @@ class MainViewModel @Inject constructor(
         _openMeetingId.value = null
     }
 
+    /** Вернулись со страницы оплаты — показать экран «Тарифы и минуты» с этим платежом. */
+    private val _billingReturn = MutableStateFlow<String?>(null)
+    val billingReturn: StateFlow<String?> = _billingReturn.asStateFlow()
+
+    fun onBillingReturn(paymentId: String) {
+        _billingReturn.value = paymentId
+    }
+
+    fun onBillingReturnHandled() {
+        _billingReturn.value = null
+    }
+
     /** Ошибка входа через VK/Яндекс — показать один раз. */
     private val _authError = MutableStateFlow<UiMessage?>(null)
     val authError: StateFlow<UiMessage?> = _authError.asStateFlow()
