@@ -39,6 +39,7 @@ class MeetingDetailsViewModel @Inject constructor(
     private data class LocalState(
         val tab: MeetingTab = MeetingTab.SUMMARY,
         val renaming: Speaker? = null,
+        val renamingMeeting: Boolean = false,
         val addingDocument: Boolean = false,
         val message: UiMessage? = null,
     )
@@ -56,6 +57,7 @@ class MeetingDetailsViewModel @Inject constructor(
             tasks = tasks,
             selectedTab = l.tab,
             renamingSpeaker = l.renaming,
+            isRenamingMeeting = l.renamingMeeting,
             isLoading = false,
             documents = documents,
             isAddingDocument = l.addingDocument,
@@ -75,6 +77,20 @@ class MeetingDetailsViewModel @Inject constructor(
         if (newName.isBlank() || newName == speaker.name) return
         viewModelScope.launch {
             meetingRepository.renameSpeaker(meetingId, speaker.id, newName.trim())
+                .onFailure { e -> local.update { it.copy(message = e.toUiMessage()) } }
+        }
+    }
+
+    fun onRenameMeetingClick() = local.update { it.copy(renamingMeeting = true) }
+
+    fun onRenameMeetingDismiss() = local.update { it.copy(renamingMeeting = false) }
+
+    fun onRenameMeetingConfirm(title: String) {
+        local.update { it.copy(renamingMeeting = false) }
+        val clean = title.trim().take(200)
+        if (clean.isBlank() || clean == uiState.value.meeting?.title) return
+        viewModelScope.launch {
+            meetingRepository.renameMeeting(meetingId, clean)
                 .onFailure { e -> local.update { it.copy(message = e.toUiMessage()) } }
         }
     }

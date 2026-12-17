@@ -41,11 +41,17 @@ class UploadWorker @AssistedInject constructor(
             return Result.success()
         }
         val retryable = error is IOException && (error !is ApiException || error.httpCode >= 500)
-        return if (retryable && runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+        if (retryable && runAttemptCount < MAX_ATTEMPTS) return Result.retry()
+        // Окончательная неудача: причину читает экран обработки, чтобы не крутиться вечно.
+        val reason = (error as? ApiException)?.message ?: error.message
+        return Result.failure(workDataOf(KEY_ERROR to reason))
     }
 
     companion object {
         const val KEY_MEETING_ID = "meeting_id"
+        const val KEY_ERROR = "error"
+
+        fun uniqueName(meetingId: String) = "upload-$meetingId"
 
         /** Ставит загрузку в очередь; повторный вызов для той же встречи не создаёт дубль. */
         fun enqueue(context: Context, meetingId: String) {
@@ -55,7 +61,7 @@ class UploadWorker @AssistedInject constructor(
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context)
-                .enqueueUniqueWork("upload-$meetingId", ExistingWorkPolicy.KEEP, request)
+                .enqueueUniqueWork(uniqueName(meetingId), ExistingWorkPolicy.KEEP, request)
         }
     }
 }

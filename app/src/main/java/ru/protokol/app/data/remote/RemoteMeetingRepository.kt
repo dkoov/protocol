@@ -21,6 +21,7 @@ import ru.protokol.app.core.network.ProtokolApi
 import ru.protokol.app.core.network.dto.CreateMeetingRequest
 import ru.protokol.app.core.network.dto.MeetingCardDto
 import ru.protokol.app.core.network.dto.RenameSpeakerRequest
+import ru.protokol.app.core.network.dto.UpdateMeetingRequest
 import ru.protokol.app.core.network.mapper.parseLocalDateTime
 import ru.protokol.app.core.network.mapper.toDomain
 import ru.protokol.app.core.network.mapper.toIsoUtc
@@ -171,6 +172,12 @@ class RemoteMeetingRepository @Inject constructor(
             }
         }
 
+    override suspend fun renameMeeting(meetingId: String, title: String): Result<Unit> =
+        runApi { api.updateMeeting(meetingId, UpdateMeetingRequest(title = title)) }.map { dto ->
+            dao.getById(meetingId)?.let { dao.upsert(it.copy(title = dto.title)) }
+            details.update { map -> map[meetingId]?.let { map + (meetingId to it.copy(title = dto.title)) } ?: map }
+        }
+
     override suspend fun fetchProcessing(id: String): Result<ProcessingProgress> =
         runApi { api.getMeetingStatus(id) }.map { response ->
             val status = response.status.toDomain()
@@ -268,7 +275,12 @@ private fun documentMimeType(file: LocalFile): String = when (file.displayName.s
 }
 
 private fun mimeTypeOf(file: File): String = when (file.extension.lowercase()) {
-    "ogg", "opus" -> "audio/ogg"
+    "ogg", "oga", "opus" -> "audio/ogg"
     "wav" -> "audio/wav"
-    else -> "audio/mp4"
+    "mp3" -> "audio/mpeg"
+    "flac" -> "audio/flac"
+    "aac" -> "audio/aac"
+    "webm" -> "audio/webm"
+    "m4a", "mp4" -> "audio/mp4"
+    else -> "application/octet-stream" // сервер определит формат по расширению имени
 }

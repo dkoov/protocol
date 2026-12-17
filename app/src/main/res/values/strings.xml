@@ -99,6 +99,8 @@
     <string name="share_chooser_title">Отправить протокол</string>
     <string name="rename_speaker_title">Переименовать спикера</string>
     <string name="rename_speaker_hint">Имя спикера</string>
+    <string name="rename_meeting_title">Переименовать встречу</string>
+    <string name="rename_meeting_hint">Название встречи</string>
     <string name="meeting_not_ready">Итоги появятся после обработки записи</string>
     <string name="meeting_no_tasks">В этой встрече задач нет</string>
     <string name="share_summary_header">Резюме:</string>

@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.LaunchedEffect
@@ -111,6 +112,7 @@ fun MeetingDetailsScreen(
         onSpeakerClick = viewModel::onSpeakerClick,
         onTaskCheckedChange = viewModel::onTaskCheckedChange,
         onShare = { state.meeting?.let { shareProtocol(context, it, state.tasks, headers) } },
+        onRenameMeeting = viewModel::onRenameMeetingClick,
         documentActions = DocumentActions(
             onAdd = { pickDocument.launch("*/*") },
             onRemove = viewModel::onDocumentRemove,
@@ -125,6 +127,18 @@ fun MeetingDetailsScreen(
             onConfirm = viewModel::onRenameConfirm,
         )
     }
+    if (state.isRenamingMeeting) {
+        state.meeting?.let { meeting ->
+            TextInputDialog(
+                key = meeting.id,
+                title = stringResource(R.string.rename_meeting_title),
+                label = stringResource(R.string.rename_meeting_hint),
+                initial = meeting.title,
+                onDismiss = viewModel::onRenameMeetingDismiss,
+                onConfirm = viewModel::onRenameMeetingConfirm,
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -136,6 +150,7 @@ private fun MeetingDetailsContent(
     onSpeakerClick: (Speaker) -> Unit,
     onTaskCheckedChange: (String, Boolean) -> Unit,
     onShare: () -> Unit,
+    onRenameMeeting: () -> Unit = {},
     documentActions: DocumentActions = DocumentActions(),
 ) {
     val meeting = state.meeting
@@ -161,6 +176,13 @@ private fun MeetingDetailsContent(
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                }
+            },
+            actions = {
+                if (meeting != null) {
+                    IconButton(onClick = onRenameMeeting) {
+                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.rename_meeting_title))
+                    }
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -497,21 +519,41 @@ private fun RenameSpeakerDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var name by rememberSaveable(speaker.id) { mutableStateOf(speaker.name) }
+    TextInputDialog(
+        key = speaker.id,
+        title = stringResource(R.string.rename_speaker_title),
+        label = stringResource(R.string.rename_speaker_hint),
+        initial = speaker.name,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+/** Диалог с одним полем ввода: переименование спикера или встречи. */
+@Composable
+private fun TextInputDialog(
+    key: String,
+    title: String,
+    label: String,
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var value by rememberSaveable(key) { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.rename_speaker_title), style = MaterialTheme.typography.titleMedium) },
+        title = { Text(title, style = MaterialTheme.typography.titleMedium) },
         text = {
             OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.rename_speaker_hint)) },
+                value = value,
+                onValueChange = { value = it },
+                label = { Text(label) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.small,
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+            TextButton(onClick = { onConfirm(value) }, enabled = value.isNotBlank()) {
                 Text(stringResource(R.string.action_save))
             }
         },
