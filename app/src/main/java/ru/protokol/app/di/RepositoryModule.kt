@@ -6,6 +6,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import ru.protokol.app.BuildConfig
 import ru.protokol.app.data.fake.FakeAuthRepository
+import ru.protokol.app.data.fake.FakeBillingRepository
+import ru.protokol.app.data.remote.RemoteBillingRepository
+import ru.protokol.app.domain.repository.BillingRepository
 import ru.protokol.app.data.fake.FakeMeetingRepository
 import ru.protokol.app.data.fake.FakeTaskRepository
 import ru.protokol.app.data.remote.RemoteAuthRepository
@@ -46,4 +49,11 @@ object RepositoryModule {
         remote: Provider<RemoteAuthRepository>,
         fake: Provider<FakeAuthRepository>,
     ): AuthRepository = if (BuildConfig.FAKE_BACKEND) fake.get() else remote.get()
+
+    @Provides
+    @Singleton
+    fun provideBillingRepository(
+        remote: Provider<RemoteBillingRepository>,
+        fake: Provider<FakeBillingRepository>,
+    ): BillingRepository = if (BuildConfig.FAKE_BACKEND) fake.get() else remote.get()
 }

@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
             ProtokolTheme {
                 val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
                 val openMeetingId by viewModel.openMeetingId.collectAsStateWithLifecycle()
+                val billingReturn by viewModel.billingReturn.collectAsStateWithLifecycle()
                 val authError by viewModel.authError.collectAsStateWithLifecycle()
                 authError?.let { error ->
                     val text = error.asString()
@@ -42,6 +43,8 @@ class MainActivity : ComponentActivity() {
                         isLoggedIn = it,
                         openMeetingId = openMeetingId,
                         onMeetingOpened = viewModel::onMeetingOpened,
+                        billingReturnPaymentId = billingReturn,
+                        onBillingReturnHandled = viewModel::onBillingReturnHandled,
                     )
                 }
             }
@@ -56,6 +59,7 @@ class MainActivity : ComponentActivity() {
     /**
      * Нажали на уведомление «Итоги готовы» — открываем встречу.
      * Вернулись из браузера после входа через VK/Яндекс — завершаем вход.
+     * Вернулись со страницы оплаты — показываем «Тарифы и минуты».
      */
     private fun handleIntent(intent: Intent?) {
         intent?.getStringExtra(EXTRA_MEETING_ID)?.let(viewModel::openMeeting)
@@ -63,6 +67,10 @@ class MainActivity : ComponentActivity() {
         if (data != null && data.scheme == "protokol" && data.host == "auth") {
             viewModel.onExternalLoginReturn(data.getQueryParameter("code"), data.getQueryParameter("error"))
             intent.data = null // чтобы при повороте экрана не обработать ссылку второй раз
+        }
+        if (data != null && data.scheme == "protokol" && data.host == "billing") {
+            data.getQueryParameter("payment")?.let(viewModel::onBillingReturn)
+            intent.data = null
         }
     }
 

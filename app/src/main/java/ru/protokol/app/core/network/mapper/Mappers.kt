@@ -17,6 +17,14 @@ import ru.protokol.app.domain.model.Speaker
 import ru.protokol.app.domain.model.Summary
 import ru.protokol.app.domain.model.SummaryTopic
 import ru.protokol.app.domain.model.Task
+import ru.protokol.app.domain.model.BillingCatalog
+import ru.protokol.app.domain.model.Payment
+import ru.protokol.app.domain.model.PaymentStatus
+import ru.protokol.app.domain.model.Plan
+import ru.protokol.app.domain.model.Product
+import ru.protokol.app.core.network.dto.PaymentDto
+import ru.protokol.app.core.network.dto.ProductDto
+import ru.protokol.app.core.network.dto.ProductListDto
 import ru.protokol.app.domain.model.User
 import java.time.Instant
 import java.time.LocalDate
@@ -45,6 +53,33 @@ fun UserDto.toDomain(): User = User(
     email = email.orEmpty(),
     minutesUsed = minutesUsed,
     minutesLimit = minutesLimit,
+    bonusMinutes = bonusMinutes,
+    plan = if (plan == "pro") Plan.PRO else Plan.FREE,
+    proUntil = proUntil?.let(::parseLocalDateTime),
+)
+
+fun ProductDto.toDomain(): Product = Product(
+    id = id,
+    isSubscription = kind == "subscription",
+    title = title,
+    description = description,
+    priceRub = priceRub,
+    minutes = minutes,
+    days = days,
+)
+
+fun ProductListDto.toDomain(): BillingCatalog =
+    BillingCatalog(products = items.map { it.toDomain() }, isTestMode = provider == "test")
+
+fun PaymentDto.toDomain(): Payment = Payment(
+    id = id,
+    productId = productId,
+    status = when (status) {
+        "succeeded" -> PaymentStatus.SUCCEEDED
+        "canceled" -> PaymentStatus.CANCELED
+        else -> PaymentStatus.PENDING
+    },
+    confirmationUrl = confirmationUrl,
 )
 
 fun SpeakerDto.toDomain(): Speaker = Speaker(id = id, name = name, colorIndex = colorIndex)

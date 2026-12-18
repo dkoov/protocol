@@ -9,13 +9,13 @@ import java.io.IOException
 
 /** Сообщение для экрана: либо строковый ресурс, либо готовый текст с сервера. */
 sealed interface UiMessage {
-    data class Res(@StringRes val id: Int) : UiMessage
+    data class Res(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiMessage
     data class Text(val text: String) : UiMessage
 }
 
 @Composable
 fun UiMessage.asString(): String = when (this) {
-    is UiMessage.Res -> stringResource(id)
+    is UiMessage.Res -> stringResource(id, *args.toTypedArray())
     is UiMessage.Text -> text
 }
 

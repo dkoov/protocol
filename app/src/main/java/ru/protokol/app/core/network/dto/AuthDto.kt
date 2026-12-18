@@ -42,6 +42,11 @@ data class UserDto(
     val email: String? = null,
     val minutesUsed: Int,
     val minutesLimit: Int,
+    val bonusMinutes: Int = 0,
+    /** free | pro */
+    val plan: String = "free",
+    /** ISO 8601, UTC. */
+    val proUntil: String? = null,
     /** ISO 8601, UTC. */
     val createdAt: String,
 )

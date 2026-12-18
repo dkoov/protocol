@@ -245,4 +245,30 @@
     <string name="faq_a_minutes">Каждый месяц доступно 15 бесплатных минут записи. Счётчик обнуляется первого числа.</string>
     <string name="faq_q_offline">Работает ли без интернета?</string>
     <string name="faq_a_offline">Записывать можно без сети: запись сохранится на телефоне и отправится сама, когда интернет появится. Для расшифровки и итогов сеть нужна. Архив встреч открывается и без интернета.</string>
+    <!-- Тарифы и минуты -->
+    <string name="billing_title">Тарифы и минуты</string>
+    <string name="plan_free">Бесплатный тариф</string>
+    <string name="plan_pro">Про</string>
+    <string name="plan_pro_until">Действует до %1$s</string>
+    <string name="billing_month_left">Осталось в этом месяце</string>
+    <string name="billing_minutes_of">%1$d из %2$d мин</string>
+    <string name="billing_bonus">Купленные минуты</string>
+    <string name="billing_minutes">%1$d мин</string>
+    <string name="billing_order_hint">Сначала тратятся месячные минуты, потом купленные. Месячные обновляются 1-го числа, купленные не сгорают.</string>
+    <string name="billing_test_mode">Учебная оплата: деньги не списываются, карта не нужна.</string>
+    <string name="billing_section_plan">Тариф</string>
+    <string name="billing_section_packs">Пакеты минут</string>
+    <string name="billing_buy">Купить</string>
+    <string name="billing_extend">Продлить на 30 дней</string>
+    <string name="billing_price">%1$d ₽</string>
+    <string name="billing_footer">Оплата откроется в браузере. Минуты начислятся сразу после оплаты. Автопродления нет — ничего не спишется без вас.</string>
+    <string name="billing_checking">Проверяем оплату…</string>
+    <string name="billing_paid">Оплачено</string>
+    <string name="billing_paid_minutes">Оплачено: +%1$d минут на счёте</string>
+    <string name="billing_paid_pro_until">Оплачено: «Про» действует до %1$s</string>
+    <string name="billing_canceled">Оплата отменена, деньги не списаны</string>
+    <string name="billing_still_pending">Оплата ещё обрабатывается. Минуты появятся, как только банк подтвердит платёж.</string>
+    <string name="profile_billing">Тарифы и минуты</string>
+    <string name="profile_bonus">+ %1$d купленных мин</string>
+    <string name="profile_plan_pro">«Про» до %1$s</string>
 </resources>
