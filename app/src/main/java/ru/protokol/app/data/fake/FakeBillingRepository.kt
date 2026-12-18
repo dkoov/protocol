@@ -21,7 +21,7 @@ class FakeBillingRepository @Inject constructor(
         Product("pack_300", "300 минут", "Не сгорают. Минута выходит вдвое дешевле.", 349, 300),
     )
 
-    override suspend fun catalog(): Result<BillingCatalog> = Result.success(BillingCatalog(products, isTestMode = true))
+    override suspend fun catalog(): Result<BillingCatalog> = Result.success(BillingCatalog(products, isTestMode = false, paymentsEnabled = false))
 
     override suspend fun startPayment(productId: String): Result<Payment> {
         delay(400)

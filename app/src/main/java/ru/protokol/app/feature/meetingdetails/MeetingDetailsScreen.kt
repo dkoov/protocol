@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.OutlinedButton
@@ -106,6 +107,9 @@ fun MeetingDetailsScreen(
     val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         viewModel.onDocumentPicked(uri)
     }
+    if (state.isDeleted) {
+        LaunchedEffect(Unit) { onBack() }
+    }
     state.message?.let { message ->
         val text = message.asString()
         LaunchedEffect(message) {
@@ -121,6 +125,7 @@ fun MeetingDetailsScreen(
         onTaskCheckedChange = viewModel::onTaskCheckedChange,
         onShare = viewModel::onShareClick,
         onRenameMeeting = viewModel::onRenameMeetingClick,
+        onDelete = viewModel::onDeleteClick,
         documentActions = DocumentActions(
             onAdd = { pickDocument.launch("*/*") },
             onRemove = viewModel::onDocumentRemove,
@@ -153,6 +158,21 @@ fun MeetingDetailsScreen(
             onConfirm = viewModel::onRenameConfirm,
         )
     }
+    if (state.isConfirmingDelete) {
+        AlertDialog(
+            onDismissRequest = viewModel::onDeleteDismiss,
+            title = { Text(stringResource(R.string.delete_meeting_title), style = MaterialTheme.typography.titleMedium) },
+            text = { Text(stringResource(R.string.delete_meeting_text)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::onDeleteConfirm) {
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::onDeleteDismiss) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
     if (state.isRenamingMeeting) {
         state.meeting?.let { meeting ->
             TextInputDialog(
@@ -177,6 +197,7 @@ private fun MeetingDetailsContent(
     onTaskCheckedChange: (String, Boolean) -> Unit,
     onShare: () -> Unit,
     onRenameMeeting: () -> Unit = {},
+    onDelete: () -> Unit = {},
     documentActions: DocumentActions = DocumentActions(),
 ) {
     val meeting = state.meeting
@@ -208,6 +229,9 @@ private fun MeetingDetailsContent(
                 if (meeting != null) {
                     IconButton(onClick = onRenameMeeting) {
                         Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.rename_meeting_title))
+                    }
+                    IconButton(onClick = onDelete, enabled = !state.isDeleting) {
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.delete_meeting_title))
                     }
                 }
             },

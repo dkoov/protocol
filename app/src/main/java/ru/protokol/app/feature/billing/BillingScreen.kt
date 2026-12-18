@@ -187,21 +187,23 @@ private fun MinutesCard(user: User) {
 
 @Composable
 private fun Products(catalog: BillingCatalog, state: BillingUiState, onBuy: (Product) -> Unit) {
-    if (catalog.isTestMode) {
+    if (!catalog.paymentsEnabled) {
+        Banner(stringResource(R.string.billing_soon_banner))
+    } else if (catalog.isTestMode) {
         Banner(stringResource(R.string.billing_test_mode))
     }
     SectionHeader(stringResource(R.string.billing_section_packs), uppercase = true)
     catalog.products.forEach { product ->
         ProductCard(
             product = product,
-            buttonText = stringResource(R.string.billing_buy),
+            buttonText = stringResource(if (catalog.paymentsEnabled) R.string.billing_buy else R.string.billing_soon),
             isBuying = state.buyingProductId == product.id,
-            enabled = state.buyingProductId == null && !state.isCheckingPayment,
+            enabled = catalog.paymentsEnabled && state.buyingProductId == null && !state.isCheckingPayment,
             onBuy = { onBuy(product) },
         )
     }
     Text(
-        stringResource(R.string.billing_footer),
+        stringResource(if (catalog.paymentsEnabled) R.string.billing_footer else R.string.billing_soon_footer),
         style = MaterialTheme.typography.bodySmall,
         color = ProtokolTheme.colors.textSecondary,
     )

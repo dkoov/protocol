@@ -1,5 +1,9 @@
 package ru.protokol.app.feature.recorder
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -165,6 +169,15 @@ private fun RecorderContent(
                 }
             },
         )
+
+        // Подсказка в первые полторы минуты: если участники назовут себя, нейросеть подпишет их по именам.
+        var introHidden by rememberSaveable { mutableStateOf(false) }
+        if (!introHidden && state.elapsedMs < INTRO_HINT_MS) {
+            IntroHint(
+                onClose = { introHidden = true },
+                modifier = Modifier.padding(horizontal = Dimens.ScreenPadding, vertical = 8.dp),
+            )
+        }
 
         Spacer(Modifier.weight(1f))
 
@@ -345,5 +358,41 @@ private fun RecorderPreview() {
             ),
             onAttachDocument = {}, onClose = {}, onTitleChange = {}, onMark = {}, onFinish = {}, onTogglePause = {},
         )
+    }
+}
+
+private const val INTRO_HINT_MS = 90_000L
+
+/** «Попросите каждого представиться» — так расшифровка и задачи сразу получат имена, а не «Спикер 1». */
+@Composable
+private fun IntroHint(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(ProtokolTheme.colors.surfaceSoft, MaterialTheme.shapes.medium)
+            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.RecordVoiceOver,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = 12.dp),
+        ) {
+            Text(stringResource(R.string.recorder_intro_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.recorder_intro_text),
+                style = MaterialTheme.typography.bodySmall,
+                color = ProtokolTheme.colors.textSecondary,
+            )
+        }
+        IconButton(onClick = onClose) {
+            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), modifier = Modifier.size(18.dp))
+        }
     }
 }

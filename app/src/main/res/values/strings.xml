@@ -84,6 +84,8 @@
     <string name="recorder_recording">Идёт запись</string>
     <string name="recorder_paused">Запись на паузе</string>
     <string name="recorder_stopped">Запись сохранена</string>
+    <string name="recorder_intro_title">Пусть каждый представится</string>
+    <string name="recorder_intro_text">Например: «Я Анна, отдел продаж». Тогда в расшифровке и задачах будут имена, а не «Спикер 1».</string>
     <string name="recorder_mark">Метка</string>
     <string name="recorder_finish">Завершить</string>
     <string name="recorder_pause">Пауза</string>
@@ -131,6 +133,20 @@
     <string name="tasks_title">Задачи</string>
     <string name="tasks_active">Активные</string>
     <string name="tasks_done">Готовые</string>
+    <string name="tasks_mine">Мои</string>
+    <string name="tasks_empty_mine">Задач на вас пока нет. Здесь задачи, где ответственный назван вашим именем из профиля.</string>
+    <string name="tasks_empty_mine_no_name">Укажите имя в профиле, чтобы видеть задачи, где ответственный назван вами.</string>
+    <string name="day_today">Сегодня</string>
+    <string name="day_yesterday">Вчера</string>
+    <string name="due_today">сегодня</string>
+    <string name="due_tomorrow">завтра</string>
+    <string name="due_yesterday">вчера</string>
+    <plurals name="tasks_active_count">
+        <item quantity="one">%1$d активная</item>
+        <item quantity="few">%1$d активные</item>
+        <item quantity="many">%1$d активных</item>
+        <item quantity="other">%1$d активных</item>
+    </plurals>
     <string name="tasks_empty_active">Все задачи выполнены 🎉</string>
     <string name="tasks_empty_done">Выполненных задач пока нет</string>
     <string name="task_due">до %1$s</string>
@@ -163,6 +179,8 @@
     <string name="delete_account_confirm_title">Удалить аккаунт?</string>
     <string name="delete_account_confirm_text">Встречи, записи и задачи будут удалены с сервера без возможности восстановления.</string>
     <string name="action_delete">Удалить</string>
+    <string name="delete_meeting_title">Удалить встречу?</string>
+    <string name="delete_meeting_text">Запись, расшифровка, итоги, задачи и документы этой встречи удалятся навсегда. Восстановить их будет невозможно.</string>
     <string name="error_email_format">Проверьте адрес почты</string>
     <string name="error_password_short">Пароль — минимум 8 символов</string>
     <string name="processing_channel_name">Готовность встреч</string>
@@ -239,13 +257,13 @@
     <string name="faq_q_documents">Зачем прикреплять документы?</string>
     <string name="faq_a_documents">Повестка, договор или презентация помогают точнее распознать термины и имена и учесть их в итогах. Если документ добавлен после обработки, нажмите «Пересчитать итоги».</string>
     <string name="faq_q_minutes">Что такое минуты в профиле?</string>
-    <string name="faq_a_minutes">Каждый месяц даётся 15 бесплатных минут записи, счётчик обнуляется первого числа. Если не хватает, купите пакет минут: Профиль → Купить минуты. Купленные минуты не сгорают.</string>
+    <string name="faq_a_minutes">Каждый месяц даётся 20 бесплатных минут записи, счётчик обнуляется первого числа. Пакеты минут появятся вместе с оплатой: Профиль → Минуты и тарифы.</string>
     <string name="faq_q_access">Не могу войти в аккаунт</string>
     <string name="faq_a_access">Забыли пароль — нажмите «Забыли пароль?» на экране входа, код придёт на почту. Нет доступа к почте — напишите в поддержку с любого адреса: имя в аккаунте, примерную дату регистрации и названия пары встреч. Если всё совпадёт, привяжем аккаунт к новой почте.</string>
     <string name="faq_q_offline">Работает ли без интернета?</string>
     <string name="faq_a_offline">Записывать можно без сети: запись сохранится на телефоне и отправится сама, когда интернет появится. Для расшифровки и итогов сеть нужна. Архив встреч открывается и без интернета.</string>
     <!-- Тарифы и минуты -->
-    <string name="billing_title">Купить минуты</string>
+    <string name="billing_title">Минуты и тарифы</string>
     <string name="billing_month_left">Бесплатных осталось</string>
     <string name="billing_minutes_of">%1$d из %2$d мин</string>
     <string name="billing_bonus">Купленные минуты</string>
@@ -254,6 +272,9 @@
     <string name="billing_test_mode">Учебная оплата: деньги не списываются, карта не нужна.</string>
     <string name="billing_section_packs">Пакеты минут</string>
     <string name="billing_buy">Купить</string>
+    <string name="billing_soon">Скоро</string>
+    <string name="billing_soon_banner">Оплата скоро появится. Пока каждый месяц доступны бесплатные минуты.</string>
+    <string name="billing_soon_footer">Пакеты появятся вместе с оплатой. Бесплатные минуты обновляются 1-го числа каждого месяца.</string>
     <string name="billing_price">%1$d ₽</string>
     <string name="billing_footer">Оплата откроется в браузере. Минуты начислятся сразу после оплаты.</string>
     <string name="billing_checking">Проверяем оплату…</string>
@@ -262,7 +283,7 @@
     <string name="billing_paid_minutes">Оплачено: +%1$d минут на счёте</string>
     <string name="billing_canceled">Оплата отменена, деньги не списаны</string>
     <string name="billing_still_pending">Оплата ещё обрабатывается. Минуты появятся, как только банк подтвердит платёж.</string>
-    <string name="profile_billing">Купить минуты</string>
+    <string name="profile_billing">Минуты и тарифы</string>
     <string name="profile_bonus">+ %1$d купленных мин</string>
     <!-- Знакомство с приложением -->
     <string name="onboarding_skip">Пропустить</string>
@@ -275,6 +296,6 @@
     <string name="onboarding_docs_title">Добавьте документы</string>
     <string name="onboarding_docs_text">Повестка, договор или презентация помогают точнее распознать названия и имена. Добавили позже — пересчитайте итоги.</string>
     <string name="onboarding_share_title">Делитесь протоколом</string>
-    <string name="onboarding_share_text">Отправьте итоги текстом, в Word или PDF. 15 минут в месяц бесплатно, больше можно докупить в профиле.</string>
+    <string name="onboarding_share_text">Отправьте итоги текстом, в Word или PDF. 20 минут записи в месяц бесплатно.</string>
     <string name="help_show_onboarding">Как пользоваться приложением</string>
 </resources>

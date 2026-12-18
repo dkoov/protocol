@@ -29,5 +29,9 @@ class FakeTaskRepository @Inject constructor() : TaskRepository {
 
     override suspend fun refreshForMeeting(meetingId: String): Result<Unit> = Result.success(Unit)
 
+    override fun forgetMeeting(meetingId: String) {
+        tasks.update { list -> list.filterNot { it.meetingId == meetingId } }
+    }
+
     override suspend fun clearLocal() = Unit
 }

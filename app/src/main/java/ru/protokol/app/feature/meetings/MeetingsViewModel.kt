@@ -3,11 +3,13 @@ package ru.protokol.app.feature.meetings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import ru.protokol.app.domain.model.Meeting
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.repository.MeetingRepository
@@ -16,7 +18,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MeetingsViewModel @Inject constructor(
-    meetingRepository: MeetingRepository,
+    private val meetingRepository: MeetingRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -38,6 +40,18 @@ class MeetingsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeetingsUiState())
 
+    init {
+        // Пока какая-то встреча обрабатывается, раз в несколько секунд обновляем список — шкала движется сама.
+        viewModelScope.launch {
+            while (true) {
+                delay(POLL_MS)
+                if (uiState.value.groups.any { g -> g.meetings.any { it.status.isProcessing } }) {
+                    meetingRepository.refreshMeetings()
+                }
+            }
+        }
+    }
+
     fun onQueryChange(value: String) {
         query.value = value
     }
@@ -53,6 +67,10 @@ class MeetingsViewModel @Inject constructor(
         MeetingsFilter.ALL -> true
         MeetingsFilter.READY -> status == MeetingStatus.READY
         MeetingsFilter.PROCESSING -> status.isProcessing
+    }
+
+    private companion object {
+        const val POLL_MS = 4_000L
     }
 
     private fun groupByDate(meetings: List<Meeting>): List<MeetingGroup> {

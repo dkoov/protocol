@@ -47,6 +47,9 @@ class MeetingDetailsViewModel @Inject constructor(
         val shareSheet: Boolean = false,
         val exporting: ExportFormat? = null,
         val exported: LocalFile? = null,
+        val confirmingDelete: Boolean = false,
+        val deleting: Boolean = false,
+        val deleted: Boolean = false,
     )
 
     private val local = MutableStateFlow(LocalState())
@@ -70,6 +73,9 @@ class MeetingDetailsViewModel @Inject constructor(
             isShareSheetOpen = l.shareSheet,
             exportingFormat = l.exporting,
             exportedFile = l.exported,
+            isConfirmingDelete = l.confirmingDelete,
+            isDeleting = l.deleting,
+            isDeleted = l.deleted,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeetingDetailsUiState())
 
@@ -157,4 +163,22 @@ class MeetingDetailsViewModel @Inject constructor(
     }
 
     fun onExportShared() = local.update { it.copy(exported = null) }
+
+    fun onDeleteClick() = local.update { it.copy(confirmingDelete = true) }
+
+    fun onDeleteDismiss() = local.update { it.copy(confirmingDelete = false) }
+
+    /** Удаление после подтверждения. Когда готово, экран закрывается сам. */
+    fun onDeleteConfirm() {
+        if (local.value.deleting) return
+        local.update { it.copy(confirmingDelete = false, deleting = true) }
+        viewModelScope.launch {
+            meetingRepository.deleteMeeting(meetingId)
+                .onSuccess {
+                    taskRepository.forgetMeeting(meetingId)
+                    local.update { it.copy(deleting = false, deleted = true) }
+                }
+                .onFailure { e -> local.update { it.copy(deleting = false, message = e.toUiMessage()) } }
+        }
+    }
 }

@@ -59,6 +59,10 @@ class RemoteTaskRepository @Inject constructor(
             }
         }
 
+    override fun forgetMeeting(meetingId: String) {
+        tasks.update { current -> current?.filterValues { it.meetingId != meetingId } }
+    }
+
     override suspend fun clearLocal() {
         tasks.value = null
     }

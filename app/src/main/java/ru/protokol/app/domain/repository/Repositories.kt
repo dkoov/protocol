@@ -67,6 +67,9 @@ interface MeetingRepository {
     /** Скачивает протокол файлом во временную папку — дальше его можно отправить через «Поделиться». */
     suspend fun exportProtocol(meetingId: String, format: ExportFormat, withTranscript: Boolean): Result<LocalFile>
 
+    /** Удаляет встречу на сервере вместе с расшифровкой, итогами, задачами и документами. */
+    suspend fun deleteMeeting(meetingId: String): Result<Unit>
+
     /** Стирает локальный кэш (выход из аккаунта). */
     suspend fun clearLocal()
 }
@@ -80,6 +83,9 @@ interface TaskRepository {
 
     /** Перечитать задачи встречи с сервера (после пересчёта итогов они меняются). */
     suspend fun refreshForMeeting(meetingId: String): Result<Unit>
+
+    /** Убрать из кэша задачи удалённой встречи (сервер удаляет их вместе со встречей). */
+    fun forgetMeeting(meetingId: String)
 
     suspend fun clearLocal()
 }
