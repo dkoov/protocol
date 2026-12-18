@@ -15,6 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.feature.auth.ForgotPasswordScreen
 import ru.protokol.app.feature.billing.BillingScreen
+import ru.protokol.app.feature.onboarding.OnboardingScreen
 import ru.protokol.app.feature.auth.LoginScreen
 import ru.protokol.app.feature.auth.RegisterScreen
 import ru.protokol.app.feature.auth.VerifyEmailScreen
@@ -49,6 +53,7 @@ fun AppNavHost(
     onMeetingOpened: () -> Unit = {},
     billingReturnPaymentId: String? = null,
     onBillingReturnHandled: () -> Unit = {},
+    needsOnboarding: Boolean = false,
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -75,8 +80,20 @@ fun AppNavHost(
         onBillingReturnHandled()
     }
 
+    // Первый вход на этом телефоне — коротко показываем, что умеет приложение.
+    // Флаг в DataStore сохраняется чуть позже возврата на главную — помним, что уже показали.
+    var onboardingShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(needsOnboarding, isLoggedIn, currentDestination) {
+        val destination = currentDestination ?: return@LaunchedEffect
+        if (!needsOnboarding || !isLoggedIn || onboardingShown) return@LaunchedEffect
+        if (TopLevelDestination.entries.any { destination.isOn(it) }) {
+            onboardingShown = true
+            navController.navigate(OnboardingRoute) { launchSingleTop = true }
+        }
+    }
+
     // Сессия закончилась (выход или сервер отозвал токены) — возвращаемся на вход.
-    // Сессия появилась, пока открыт экран входа (вернулись из VK/Яндекса), — на главную.
+    // Сессия появилась, пока открыт экран входа (вернулись из Яндекса), — на главную.
     LaunchedEffect(isLoggedIn) {
         val onAuthScreen = currentDestination?.let { d ->
             d.hasRoute(LoginRoute::class) || d.hasRoute(RegisterRoute::class) ||
@@ -169,6 +186,9 @@ fun AppNavHost(
                     },
                 )
             }
+            composable<OnboardingRoute> {
+                OnboardingScreen(onFinish = { navController.popBackStack() })
+            }
             composable<BillingRoute> {
                 BillingScreen(onBack = { navController.popBackStack() })
             }
@@ -176,6 +196,7 @@ fun AppNavHost(
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onChangePassword = { email -> navController.navigate(ForgotPasswordRoute(email)) },
+                    onOpenOnboarding = { navController.navigate(OnboardingRoute) },
                 )
             }
             composable<RecorderRoute> {

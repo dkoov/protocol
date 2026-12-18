@@ -29,6 +29,8 @@ class RegisterViewModel @Inject constructor(
     fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value, error = null) }
     fun onConsentChange(value: Boolean) = _uiState.update { it.copy(consentGiven = value) }
 
+    fun onTermsChange(value: Boolean) = _uiState.update { it.copy(termsAccepted = value) }
+
     fun onRegister() {
         val state = _uiState.value
         val error = when {
@@ -43,7 +45,7 @@ class RegisterViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            authRepository.register(state.name.trim(), state.email.trim(), state.password, state.consentGiven)
+            authRepository.register(state.name.trim(), state.email.trim(), state.password, state.consentGiven, state.termsAccepted)
                 .onSuccess { outcome ->
                     _uiState.update {
                         when (outcome) {

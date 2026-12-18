@@ -70,7 +70,7 @@ interface ProtokolApi {
     @GET("auth/providers")
     suspend fun getAuthProviders(): AuthProvidersDto
 
-    /** Одноразовый код из ссылки protokol://auth?code=… после входа через VK ID или Яндекс ID. */
+    /** Одноразовый код из ссылки protokol://auth?code=… после входа через Яндекс ID. */
     @POST("auth/oauth/exchange")
     suspend fun oauthExchange(@Body body: OAuthExchangeRequest): AuthResponseDto
 

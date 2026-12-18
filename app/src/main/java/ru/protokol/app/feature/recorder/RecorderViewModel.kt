@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.protokol.app.R
-import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.core.files.LocalFiles
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
@@ -41,7 +40,6 @@ class RecorderViewModel @Inject constructor(
     private val recorder: RecordingController,
     private val meetingRepository: MeetingRepository,
     private val localFiles: LocalFiles,
-    private val prefs: UserPreferencesDataSource,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecorderUiState(amplitudes = List(WAVE_BARS) { 0.05f }))
@@ -77,7 +75,7 @@ class RecorderViewModel @Inject constructor(
             return
         }
         if (!recorder.state.value.isRecording && pending == null) {
-            viewModelScope.launch { recorder.start(prefs.audioQuality.first()) }
+            recorder.start()
         }
     }
 

@@ -8,6 +8,7 @@ data class RegisterRequest(
     val email: String,
     val password: String,
     val consentGiven: Boolean,
+    val termsAccepted: Boolean,
 )
 
 @Serializable
@@ -38,15 +39,11 @@ data class AuthResponseDto(
 data class UserDto(
     val id: String,
     val name: String,
-    /** Нет у входа через VK ID без доступа к почте. */
+    /** Нет, если при входе через Яндекс не дан доступ к почте. */
     val email: String? = null,
     val minutesUsed: Int,
     val minutesLimit: Int,
     val bonusMinutes: Int = 0,
-    /** free | pro */
-    val plan: String = "free",
-    /** ISO 8601, UTC. */
-    val proUntil: String? = null,
     /** ISO 8601, UTC. */
     val createdAt: String,
 )
@@ -78,6 +75,5 @@ data class OAuthExchangeRequest(val code: String)
 @Serializable
 data class AuthProvidersDto(
     val email: Boolean = true,
-    val vk: Boolean = false,
     val yandex: Boolean = false,
 )

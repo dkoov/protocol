@@ -88,18 +88,13 @@ data class User(
     val name: String,
     val email: String,
     val minutesUsed: Int,
-    /** Лимит этого месяца с учётом тарифа. */
+    /** Бесплатных минут в месяц. */
     val minutesLimit: Int,
-    /** Купленные минуты: не сгорают, тратятся после месячных. */
+    /** Купленные минуты: не сгорают, тратятся после бесплатных. */
     val bonusMinutes: Int = 0,
-    val plan: Plan = Plan.FREE,
-    /** До какого момента действует «Про» (местное время). */
-    val proUntil: LocalDateTime? = null,
 ) {
     val monthlyLeft: Int get() = (minutesLimit - minutesUsed).coerceAtLeast(0)
 }
-
-enum class Plan { FREE, PRO }
 
 /** Ход серверной обработки: статус, прогресс внутри этапа 0..1 и причина сбоя для `FAILED`. */
 data class ProcessingProgress(
@@ -117,4 +112,4 @@ sealed interface RegisterOutcome {
 }
 
 /** Какие способы входа включены на сервере. */
-data class LoginProviders(val vk: Boolean = false, val yandex: Boolean = false)
+data class LoginProviders(val yandex: Boolean = false)

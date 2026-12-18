@@ -46,6 +46,10 @@ data class SettingsRoute(val section: String)
 @Serializable
 data class BillingRoute(val paymentId: String? = null)
 
+/** Знакомство с приложением: после первого входа и из «Помощи». */
+@Serializable
+data object OnboardingRoute
+
 @Serializable
 data object RecorderRoute
 

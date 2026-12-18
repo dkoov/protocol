@@ -5,13 +5,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ProductDto(
     val id: String,
-    /** subscription | pack */
-    val kind: String,
     val title: String,
     val description: String,
     val priceRub: Int,
     val minutes: Int,
-    val days: Int = 0,
 )
 
 @Serializable

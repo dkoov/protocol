@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
 import ru.protokol.app.domain.repository.AuthRepository
@@ -18,9 +20,14 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    prefs: UserPreferencesDataSource,
 ) : ViewModel() {
     val isLoggedIn: StateFlow<Boolean?> =
         authRepository.isLoggedIn.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Показать знакомство с приложением после первого входа. */
+    val needsOnboarding: StateFlow<Boolean> =
+        prefs.onboardingDone.map { !it }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Встреча, которую надо открыть (пришли из уведомления). */
     private val _openMeetingId = MutableStateFlow<String?>(null)
@@ -46,7 +53,7 @@ class MainViewModel @Inject constructor(
         _billingReturn.value = null
     }
 
-    /** Ошибка входа через VK/Яндекс — показать один раз. */
+    /** Ошибка входа через Яндекс — показать один раз. */
     private val _authError = MutableStateFlow<UiMessage?>(null)
     val authError: StateFlow<UiMessage?> = _authError.asStateFlow()
 

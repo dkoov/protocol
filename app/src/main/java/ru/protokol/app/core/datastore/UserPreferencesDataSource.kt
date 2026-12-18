@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import ru.protokol.app.domain.model.AudioQuality
 import ru.protokol.app.domain.model.TranscriptionLanguage
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,10 +29,12 @@ class UserPreferencesDataSource @Inject constructor(
     val transcriptionLanguage: Flow<TranscriptionLanguage> =
         dataStore.data.map { TranscriptionLanguage.of(it[Keys.LANGUAGE]) }
 
-    val audioQuality: Flow<AudioQuality> = dataStore.data.map { AudioQuality.of(it[Keys.AUDIO_QUALITY]) }
 
     /** Присылать уведомление, когда протокол готов (если приложение свёрнуто). */
     val notifyWhenReady: Flow<Boolean> = dataStore.data.map { it[Keys.NOTIFY_READY] ?: true }
+
+    /** Короткое знакомство с приложением уже показано на этом телефоне. */
+    val onboardingDone: Flow<Boolean> = dataStore.data.map { it[Keys.ONBOARDING_DONE] ?: false }
 
     suspend fun setTokens(accessToken: String, refreshToken: String) {
         dataStore.edit { prefs ->
@@ -53,8 +54,9 @@ class UserPreferencesDataSource @Inject constructor(
         dataStore.edit { it[Keys.LANGUAGE] = language.code }
     }
 
-    suspend fun setAudioQuality(quality: AudioQuality) {
-        dataStore.edit { it[Keys.AUDIO_QUALITY] = quality.name }
+
+    suspend fun setOnboardingDone() {
+        dataStore.edit { it[Keys.ONBOARDING_DONE] = true }
     }
 
     suspend fun setNotifyWhenReady(enabled: Boolean) {
@@ -65,7 +67,7 @@ class UserPreferencesDataSource @Inject constructor(
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val LANGUAGE = stringPreferencesKey("transcription_language")
-        val AUDIO_QUALITY = stringPreferencesKey("audio_quality")
         val NOTIFY_READY = booleanPreferencesKey("notify_when_ready")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 }

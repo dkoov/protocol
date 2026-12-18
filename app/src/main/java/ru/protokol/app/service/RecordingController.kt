@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
-import ru.protokol.app.domain.model.AudioQuality
 import java.io.File
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -48,13 +47,10 @@ class RecordingController @Inject constructor(
     private val _state = MutableStateFlow(RecordingState())
     val state: StateFlow<RecordingState> = _state.asStateFlow()
 
-    fun start(quality: AudioQuality = AudioQuality.STANDARD) {
+    fun start() {
         if (_state.value.isRecording) return
         _state.value = RecordingState()
-        val intent = Intent(context, RecordingService::class.java)
-            .setAction(RecordingService.ACTION_START)
-            .putExtra(RecordingService.EXTRA_QUALITY, quality.name)
-        ContextCompat.startForegroundService(context, intent)
+        send(RecordingService.ACTION_START)
     }
 
     fun pause() = send(RecordingService.ACTION_PAUSE)

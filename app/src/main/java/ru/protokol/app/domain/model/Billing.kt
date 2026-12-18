@@ -1,15 +1,13 @@
 package ru.protokol.app.domain.model
 
-/** Что можно купить: «Про» на срок или пакет минут. */
+/** Пакет минут, который можно купить. */
 data class Product(
     val id: String,
-    val isSubscription: Boolean,
     val title: String,
     val description: String,
     val priceRub: Int,
-    /** Для «Про» — минут в месяц, для пакета — сколько добавится. */
+    /** Сколько минут добавится на счёт. */
     val minutes: Int,
-    val days: Int,
 )
 
 data class BillingCatalog(

@@ -33,7 +33,14 @@
     <string name="action_create_account">Создать аккаунт</string>
     <string name="register_title">Регистрация</string>
     <string name="register_subtitle">Создайте аккаунт, чтобы записывать и хранить встречи</string>
-    <string name="register_consent">Я соглашаюсь на обработку персональных данных в соответствии с политикой конфиденциальности</string>
+    <string name="register_terms_start">"Принимаю "</string>
+    <string name="register_terms_link">пользовательское соглашение</string>
+    <string name="register_consent_start">"Даю согласие на обработку персональных данных по "</string>
+    <string name="register_consent_link">политике конфиденциальности</string>
+    <string name="login_yandex_note_start">"Входя через Яндекс ID, вы принимаете "</string>
+    <string name="login_yandex_note_terms">соглашение</string>
+    <string name="login_yandex_note_middle">" и даёте согласие на обработку данных по "</string>
+    <string name="login_yandex_note_privacy">политике</string>
     <string name="action_register">Зарегистрироваться</string>
     <string name="have_account">Уже есть аккаунт? Войти</string>
     <string name="error_fill_fields">Заполните все поля</string>
@@ -131,8 +138,6 @@
     <string name="settings_header">Настройки</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_language">Язык расшифровки</string>
-    <string name="settings_audio_quality">Качество записи</string>
-    <string name="settings_storage">Хранение записей</string>
     <string name="settings_privacy">Конфиденциальность</string>
     <string name="settings_help">Помощь и поддержка</string>
     <string name="action_logout">Выйти</string>
@@ -188,7 +193,6 @@
     <string name="action_save_password">Сохранить пароль</string>
     <string name="error_code_format">Код — 6 цифр из письма</string>
     <string name="login_or">или</string>
-    <string name="login_with_vk">Войти с VK ID</string>
     <string name="login_with_yandex">Войти с Яндекс ID</string>
     <!-- Настройки -->
     <string name="settings_notify_ready">Когда протокол готов</string>
@@ -204,26 +208,14 @@
     <string name="language_auto_hint">Для встреч на нескольких языках, точность чуть ниже</string>
     <string name="settings_language_note">Настройка действует для новых записей. Итоги и задачи всегда пишутся по-русски.</string>
 
-    <string name="settings_audio_intro">Чем выше качество, тем больше файл и дольше отправка. Для расшифровки хватает стандартного.</string>
-    <string name="audio_economy">Экономное</string>
-    <string name="audio_standard">Стандартное</string>
-    <string name="audio_high">Высокое</string>
-    <string name="audio_quality_hint">%1$s кГц · %2$d кбит/с · около %3$d МБ за час</string>
-    <string name="settings_audio_note">Экономное подойдёт при слабом интернете. Высокое — если в комнате шумно или говорят издалека.</string>
-
-    <string name="storage_pending">Ждут отправки</string>
-    <string name="storage_pending_none">нет</string>
-    <string name="storage_cache">Временные файлы</string>
-    <string name="storage_explain">Запись хранится на телефоне только до отправки на сервер, потом удаляется. На сервере звук тоже удаляется сразу после обработки — остаются текст, итоги и задачи. Временные файлы — это скачанные протоколы и документы перед отправкой, их можно удалить.</string>
-    <string name="storage_clear">Удалить временные файлы</string>
-    <string name="storage_cleared">Временные файлы удалены</string>
-
     <string name="privacy_what_title">Что мы храним</string>
-    <string name="privacy_what_text">Имя и почту для входа. Расшифровки, итоги, задачи и текст документов, которые вы прикрепили к встречам.</string>
-    <string name="privacy_where_title">Где и кто обрабатывает</string>
-    <string name="privacy_where_text">Данные хранятся на сервере приложения в Нидерландах. Для распознавания речи и составления итогов запись и текст передаются моделям через сервис OpenRouter. Мы не продаём данные и не используем их для рекламы.</string>
+    <string name="privacy_what_text">Имя и почту для входа. Расшифровки, итоги, задачи и текст документов, которые вы прикрепили к встречам. Мы не продаём данные и не используем их для рекламы.</string>
     <string name="privacy_audio_title">Аудиозаписи</string>
-    <string name="privacy_audio_text">Звук удаляется с сервера сразу после обработки. Микрофон включается только после нажатия «Начать запись».</string>
+    <string name="privacy_audio_text">Микрофон включается только после нажатия «Начать запись». Запись расшифровывает нейросеть, после обработки звук удаляется, остаётся только текст.</string>
+    <string name="privacy_where_title">Где хранятся данные</string>
+    <string name="privacy_where_text">На сервере приложения в Европе (Нидерланды). Соединение с ним зашифровано.</string>
+    <string name="legal_privacy">Политика конфиденциальности</string>
+    <string name="legal_terms">Пользовательское соглашение</string>
     <string name="privacy_delete_title">Удаление</string>
     <string name="privacy_delete_text">Встречу можно удалить из архива. Кнопка «Удалить аккаунт» в профиле стирает аккаунт и все встречи без возможности восстановления.</string>
     <string name="privacy_change_password">Сменить пароль</string>
@@ -242,33 +234,42 @@
     <string name="faq_q_documents">Зачем прикреплять документы?</string>
     <string name="faq_a_documents">Повестка, договор или презентация помогают точнее распознать термины и имена и учесть их в итогах. Если документ добавлен после обработки, нажмите «Пересчитать итоги».</string>
     <string name="faq_q_minutes">Что такое минуты в профиле?</string>
-    <string name="faq_a_minutes">Каждый месяц доступно 15 бесплатных минут записи. Счётчик обнуляется первого числа.</string>
+    <string name="faq_a_minutes">Каждый месяц даётся 15 бесплатных минут записи, счётчик обнуляется первого числа. Если не хватает, купите пакет минут: Профиль → Купить минуты. Купленные минуты не сгорают.</string>
+    <string name="faq_q_access">Не могу войти в аккаунт</string>
+    <string name="faq_a_access">Забыли пароль — нажмите «Забыли пароль?» на экране входа, код придёт на почту. Нет доступа к почте — напишите в поддержку с любого адреса: имя в аккаунте, примерную дату регистрации и названия пары встреч. Если всё совпадёт, привяжем аккаунт к новой почте.</string>
     <string name="faq_q_offline">Работает ли без интернета?</string>
     <string name="faq_a_offline">Записывать можно без сети: запись сохранится на телефоне и отправится сама, когда интернет появится. Для расшифровки и итогов сеть нужна. Архив встреч открывается и без интернета.</string>
     <!-- Тарифы и минуты -->
-    <string name="billing_title">Тарифы и минуты</string>
-    <string name="plan_free">Бесплатный тариф</string>
-    <string name="plan_pro">Про</string>
-    <string name="plan_pro_until">Действует до %1$s</string>
-    <string name="billing_month_left">Осталось в этом месяце</string>
+    <string name="billing_title">Купить минуты</string>
+    <string name="billing_month_left">Бесплатных осталось</string>
     <string name="billing_minutes_of">%1$d из %2$d мин</string>
     <string name="billing_bonus">Купленные минуты</string>
     <string name="billing_minutes">%1$d мин</string>
-    <string name="billing_order_hint">Сначала тратятся месячные минуты, потом купленные. Месячные обновляются 1-го числа, купленные не сгорают.</string>
+    <string name="billing_order_hint">Сначала тратятся бесплатные минуты, потом купленные. Бесплатные обновляются 1-го числа, купленные не сгорают.</string>
     <string name="billing_test_mode">Учебная оплата: деньги не списываются, карта не нужна.</string>
-    <string name="billing_section_plan">Тариф</string>
     <string name="billing_section_packs">Пакеты минут</string>
     <string name="billing_buy">Купить</string>
-    <string name="billing_extend">Продлить на 30 дней</string>
     <string name="billing_price">%1$d ₽</string>
-    <string name="billing_footer">Оплата откроется в браузере. Минуты начислятся сразу после оплаты. Автопродления нет — ничего не спишется без вас.</string>
+    <string name="billing_footer">Оплата откроется в браузере. Минуты начислятся сразу после оплаты.</string>
     <string name="billing_checking">Проверяем оплату…</string>
     <string name="billing_paid">Оплачено</string>
+    <string name="billing_your_minutes">Ваши минуты</string>
     <string name="billing_paid_minutes">Оплачено: +%1$d минут на счёте</string>
-    <string name="billing_paid_pro_until">Оплачено: «Про» действует до %1$s</string>
     <string name="billing_canceled">Оплата отменена, деньги не списаны</string>
     <string name="billing_still_pending">Оплата ещё обрабатывается. Минуты появятся, как только банк подтвердит платёж.</string>
-    <string name="profile_billing">Тарифы и минуты</string>
+    <string name="profile_billing">Купить минуты</string>
     <string name="profile_bonus">+ %1$d купленных мин</string>
-    <string name="profile_plan_pro">«Про» до %1$s</string>
+    <!-- Знакомство с приложением -->
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="onboarding_next">Далее</string>
+    <string name="onboarding_start">Начать</string>
+    <string name="onboarding_record_title">Записывайте встречи</string>
+    <string name="onboarding_record_text">Положите телефон в центр стола и нажмите «Начать запись». Отмечайте важные моменты метками — или загрузите готовый аудиофайл.</string>
+    <string name="onboarding_ai_title">Нейросеть разберёт разговор</string>
+    <string name="onboarding_ai_text">Расшифровка по участникам, краткие итоги, решения и задачи с ответственными и сроками — через пару минут после записи.</string>
+    <string name="onboarding_docs_title">Добавьте документы</string>
+    <string name="onboarding_docs_text">Повестка, договор или презентация помогают точнее распознать названия и имена. Добавили позже — пересчитайте итоги.</string>
+    <string name="onboarding_share_title">Делитесь протоколом</string>
+    <string name="onboarding_share_text">Отправьте итоги текстом, в Word или PDF. 15 минут в месяц бесплатно, больше можно докупить в профиле.</string>
+    <string name="help_show_onboarding">Как пользоваться приложением</string>
 </resources>
