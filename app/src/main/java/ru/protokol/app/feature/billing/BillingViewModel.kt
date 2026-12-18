@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,9 +22,6 @@ import ru.protokol.app.domain.model.Product
 import ru.protokol.app.domain.repository.AuthRepository
 import ru.protokol.app.domain.repository.BillingRepository
 import ru.protokol.app.navigation.BillingRoute
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import javax.inject.Inject
 
 private const val KEY_PENDING = "pending_payment"
@@ -130,21 +126,6 @@ class BillingViewModel @Inject constructor(
         local.value.catalog?.products?.firstOrNull { it.id == id }
             ?: billing.catalog().getOrNull()?.products?.firstOrNull { it.id == id }
 
-    private suspend fun successFor(product: Product): BillingResult {
-        if (!product.isSubscription) {
-            return BillingResult(UiMessage.Res(R.string.billing_paid_minutes, listOf(product.minutes)), true)
-        }
-        val until = auth.currentUser.first()?.proUntil
-        val message = if (until != null) {
-            UiMessage.Res(R.string.billing_paid_pro_until, listOf(formatLongDate(until)))
-        } else {
-            UiMessage.Res(R.string.billing_paid)
-        }
-        return BillingResult(message, true)
-    }
+    private fun successFor(product: Product): BillingResult =
+        BillingResult(UiMessage.Res(R.string.billing_paid_minutes, listOf(product.minutes)), true)
 }
-
-private val LongDate = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ru"))
-
-/** «27 декабря». */
-internal fun formatLongDate(dateTime: LocalDateTime): String = dateTime.format(LongDate)

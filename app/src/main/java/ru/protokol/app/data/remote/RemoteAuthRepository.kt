@@ -54,8 +54,9 @@ class RemoteAuthRepository @Inject constructor(
         email: String,
         password: String,
         consentGiven: Boolean,
+        termsAccepted: Boolean,
     ): Result<RegisterOutcome> =
-        runApi { api.register(RegisterRequest(name, email, password, consentGiven)) }.map { r ->
+        runApi { api.register(RegisterRequest(name, email, password, consentGiven, termsAccepted)) }.map { r ->
             if (r.user != null && r.tokens != null) {
                 startSession(AuthResponseDto(r.user, r.tokens))
                 RegisterOutcome.LoggedIn
@@ -76,7 +77,7 @@ class RemoteAuthRepository @Inject constructor(
         runApi { api.resetPassword(ResetPasswordRequest(email, code.trim(), newPassword)) }.map { startSession(it) }
 
     override suspend fun loginProviders(): Result<LoginProviders> =
-        runApi { api.getAuthProviders() }.map { LoginProviders(vk = it.vk, yandex = it.yandex) }
+        runApi { api.getAuthProviders() }.map { LoginProviders(yandex = it.yandex) }
 
     override fun externalLoginUrl(provider: String): String = baseUrl.value + "auth/oauth/$provider/start"
 

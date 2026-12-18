@@ -12,21 +12,6 @@ enum class TranscriptionLanguage(val code: String) {
     }
 }
 
-/**
- * Качество записи с микрофона. Речь хорошо распознаётся уже на «экономном»,
- * «высокое» нужно, если запись хочется переслушивать.
- */
-enum class AudioQuality(val sampleRate: Int, val bitRate: Int, val megabytesPerHour: Int) {
-    ECONOMY(16_000, 32_000, 14),
-    STANDARD(44_100, 64_000, 29),
-    HIGH(48_000, 128_000, 58),
-    ;
-
-    companion object {
-        fun of(name: String?): AudioQuality = entries.firstOrNull { it.name == name } ?: STANDARD
-    }
-}
-
 /** Формат файла протокола. */
 enum class ExportFormat(val query: String, val extension: String, val mimeType: String) {
     DOCX("docx", "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),

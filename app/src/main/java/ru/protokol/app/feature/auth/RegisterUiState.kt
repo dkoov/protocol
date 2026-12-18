@@ -8,7 +8,9 @@ data class RegisterUiState(
     val name: String = "",
     val email: String = "",
     val password: String = "",
+    /** Согласие на обработку персональных данных — отдельной галочкой, как требует 152-ФЗ. */
     val consentGiven: Boolean = false,
+    val termsAccepted: Boolean = false,
     val isLoading: Boolean = false,
     val error: UiMessage? = null,
     val isRegistered: Boolean = false,
@@ -16,5 +18,5 @@ data class RegisterUiState(
     val verifyEmail: String? = null,
 ) {
     val canSubmit: Boolean
-        get() = name.isNotBlank() && email.isNotBlank() && password.isNotBlank() && consentGiven && !isLoading
+        get() = name.isNotBlank() && email.isNotBlank() && password.isNotBlank() && consentGiven && termsAccepted && !isLoading
 }

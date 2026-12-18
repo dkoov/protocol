@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import ru.protokol.app.core.ui.LegalLinks
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -57,13 +58,13 @@ import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.component.PrimaryButton
 import ru.protokol.app.core.designsystem.component.ProtokolCard
-import ru.protokol.app.domain.model.AudioQuality
 import ru.protokol.app.domain.model.TranscriptionLanguage
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onChangePassword: (email: String) -> Unit,
+    onOpenOnboarding: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,10 +83,9 @@ fun SettingsScreen(
             onNotifyChange = viewModel::onNotifyChange,
             onOpenSystemNotifications = { openNotificationSettings(context) },
             onLanguageSelect = viewModel::onLanguageSelect,
-            onQualitySelect = viewModel::onQualitySelect,
-            onClearCache = viewModel::onClearCache,
             onChangePassword = { onChangePassword(state.email) },
             onWriteSupport = { writeSupport(context) },
+            onOpenOnboarding = onOpenOnboarding,
         ),
     )
 }
@@ -94,10 +94,9 @@ private data class SettingsActions(
     val onNotifyChange: (Boolean) -> Unit = {},
     val onOpenSystemNotifications: () -> Unit = {},
     val onLanguageSelect: (TranscriptionLanguage) -> Unit = {},
-    val onQualitySelect: (AudioQuality) -> Unit = {},
-    val onClearCache: () -> Unit = {},
     val onChangePassword: () -> Unit = {},
     val onWriteSupport: () -> Unit = {},
+    val onOpenOnboarding: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,8 +129,6 @@ private fun SettingsContent(
             when (state.section) {
                 SettingsSection.NOTIFICATIONS -> Notifications(state, systemNotificationsOn, actions)
                 SettingsSection.LANGUAGE -> Language(state, actions)
-                SettingsSection.AUDIO -> Audio(state, actions)
-                SettingsSection.STORAGE -> Storage(state, actions)
                 SettingsSection.PRIVACY -> Privacy(state, actions)
                 SettingsSection.HELP -> Help(actions)
             }
@@ -183,65 +180,19 @@ private fun ColumnScope.Language(state: SettingsUiState, actions: SettingsAction
 }
 
 @Composable
-private fun ColumnScope.Audio(state: SettingsUiState, actions: SettingsActions) {
-    Hint(stringResource(R.string.settings_audio_intro))
-    ProtokolCard {
-        val options = listOf(
-            AudioQuality.ECONOMY to R.string.audio_economy,
-            AudioQuality.STANDARD to R.string.audio_standard,
-            AudioQuality.HIGH to R.string.audio_high,
-        )
-        options.forEachIndexed { i, (quality, title) ->
-            if (i > 0) HorizontalDivider(color = ProtokolTheme.colors.line)
-            ChoiceRow(
-                title = stringResource(title),
-                hint = stringResource(
-                    R.string.audio_quality_hint,
-                    formatKhz(quality.sampleRate),
-                    quality.bitRate / 1000,
-                    quality.megabytesPerHour,
-                ),
-                selected = state.audioQuality == quality,
-                onClick = { actions.onQualitySelect(quality) },
-            )
-        }
-    }
-    Hint(stringResource(R.string.settings_audio_note))
-}
-
-@Composable
-private fun ColumnScope.Storage(state: SettingsUiState, actions: SettingsActions) {
-    val context = LocalContext.current
-    ProtokolCard {
-        InfoRow(
-            title = stringResource(R.string.storage_pending),
-            value = if (state.pendingRecordings == 0) {
-                stringResource(R.string.storage_pending_none)
-            } else {
-                "${state.pendingRecordings} · ${Formatter.formatShortFileSize(context, state.pendingBytes)}"
-            },
-        )
-        HorizontalDivider(color = ProtokolTheme.colors.line)
-        InfoRow(
-            title = stringResource(R.string.storage_cache),
-            value = Formatter.formatShortFileSize(context, state.cacheBytes),
-        )
-    }
-    Hint(stringResource(R.string.storage_explain))
-    PrimaryButton(
-        text = stringResource(if (state.isCacheCleared) R.string.storage_cleared else R.string.storage_clear),
-        onClick = actions.onClearCache,
-        enabled = !state.isCacheCleared,
-    )
-}
-
-@Composable
 private fun ColumnScope.Privacy(state: SettingsUiState, actions: SettingsActions) {
     ProtokolCard {
         Paragraph(R.string.privacy_what_title, R.string.privacy_what_text)
-        Paragraph(R.string.privacy_where_title, R.string.privacy_where_text)
         Paragraph(R.string.privacy_audio_title, R.string.privacy_audio_text)
+        Paragraph(R.string.privacy_where_title, R.string.privacy_where_text)
         Paragraph(R.string.privacy_delete_title, R.string.privacy_delete_text)
+    }
+    val uriHandler = LocalUriHandler.current
+    OutlinedButton(onClick = { uriHandler.openUri(LegalLinks.privacy) }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.legal_privacy))
+    }
+    OutlinedButton(onClick = { uriHandler.openUri(LegalLinks.terms) }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.legal_terms))
     }
     if (state.canChangePassword) {
         OutlinedButton(onClick = actions.onChangePassword, modifier = Modifier.fillMaxWidth()) {
@@ -259,8 +210,12 @@ private fun ColumnScope.Help(actions: SettingsActions) {
         R.string.faq_q_speakers to R.string.faq_a_speakers,
         R.string.faq_q_documents to R.string.faq_a_documents,
         R.string.faq_q_minutes to R.string.faq_a_minutes,
+        R.string.faq_q_access to R.string.faq_a_access,
         R.string.faq_q_offline to R.string.faq_a_offline,
     )
+    OutlinedButton(onClick = actions.onOpenOnboarding, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.help_show_onboarding))
+    }
     ProtokolCard {
         faq.forEachIndexed { i, (q, a) ->
             if (i > 0) HorizontalDivider(color = ProtokolTheme.colors.line)
@@ -316,14 +271,6 @@ private fun ChoiceRow(title: String, hint: String?, selected: Boolean, onClick: 
 }
 
 @Composable
-private fun InfoRow(title: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = ProtokolTheme.colors.textSecondary)
-    }
-}
-
-@Composable
 private fun Paragraph(title: Int, text: Int) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
     Spacer(Modifier.height(4.dp))
@@ -347,10 +294,6 @@ private fun FaqItem(question: String, answer: String) {
         }
     }
 }
-
-/** 16000 → «16», 44100 → «44,1» (разделитель — по языку телефона). */
-private fun formatKhz(sampleRate: Int): String =
-    if (sampleRate % 1000 == 0) "${sampleRate / 1000}" else "%.1f".format(sampleRate / 1000f)
 
 @Composable
 private fun Hint(text: String) {
@@ -378,8 +321,8 @@ private fun writeSupport(context: Context) {
 
 @Preview(showBackground = true, heightDp = 700)
 @Composable
-private fun SettingsAudioPreview() {
+private fun SettingsLanguagePreview() {
     ProtokolTheme {
-        SettingsContent(SettingsUiState(section = SettingsSection.AUDIO), true, {}, SettingsActions())
+        SettingsContent(SettingsUiState(section = SettingsSection.LANGUAGE), true, {}, SettingsActions())
     }
 }

@@ -36,6 +36,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
 import ru.protokol.app.core.ui.asString
+import ru.protokol.app.core.ui.LegalLinks
+import androidx.annotation.StringRes
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.component.PrimaryButton
@@ -69,6 +77,7 @@ fun RegisterScreen(
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onConsentChange = viewModel::onConsentChange,
+        onTermsChange = viewModel::onTermsChange,
         onRegister = viewModel::onRegister,
         onBack = onBack,
     )
@@ -81,6 +90,7 @@ private fun RegisterContent(
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConsentChange: (Boolean) -> Unit,
+    onTermsChange: (Boolean) -> Unit,
     onRegister: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -123,19 +133,16 @@ private fun RegisterContent(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onConsentChange(!state.consentGiven) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = state.consentGiven, onCheckedChange = onConsentChange)
-                Text(
-                    stringResource(R.string.register_consent),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ProtokolTheme.colors.textSecondary,
-                )
-            }
+            ConsentRow(
+                checked = state.termsAccepted,
+                onChange = onTermsChange,
+                text = linkedText(R.string.register_terms_start, R.string.register_terms_link, LegalLinks.terms),
+            )
+            ConsentRow(
+                checked = state.consentGiven,
+                onChange = onConsentChange,
+                text = linkedText(R.string.register_consent_start, R.string.register_consent_link, LegalLinks.privacy),
+            )
             state.error?.let {
                 Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -154,10 +161,34 @@ private fun RegisterContent(
     }
 }
 
+/** Отдельная галочка: соглашение и согласие на обработку данных по закону должны быть раздельно. */
+@Composable
+private fun ConsentRow(checked: Boolean, onChange: (Boolean) -> Unit, text: AnnotatedString) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onChange)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
+    }
+}
+
+/** Текст с последней частью-ссылкой на документ. */
+@Composable
+internal fun linkedText(@StringRes start: Int, @StringRes link: Int, url: String): AnnotatedString {
+    val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
+    return buildAnnotatedString {
+        append(stringResource(start))
+        withLink(LinkAnnotation.Url(url, linkStyle)) { append(stringResource(link)) }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun RegisterPreview() {
     ProtokolTheme {
-        RegisterContent(RegisterUiState(name = "Анна"), {}, {}, {}, {}, {}, {})
+        RegisterContent(RegisterUiState(name = "Анна"), {}, {}, {}, {}, {}, {}, {})
     }
 }

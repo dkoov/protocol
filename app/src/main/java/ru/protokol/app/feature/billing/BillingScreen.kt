@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -56,7 +55,6 @@ import ru.protokol.app.core.designsystem.component.ProtokolCard
 import ru.protokol.app.core.designsystem.component.SectionHeader
 import ru.protokol.app.core.ui.asString
 import ru.protokol.app.domain.model.BillingCatalog
-import ru.protokol.app.domain.model.Plan
 import ru.protokol.app.domain.model.Product
 import ru.protokol.app.domain.model.User
 
@@ -119,7 +117,7 @@ private fun BillingContent(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            state.user?.let { CurrentPlanCard(it) }
+            state.user?.let { MinutesCard(it) }
 
             if (state.isCheckingPayment) {
                 Banner(stringResource(R.string.billing_checking), loading = true)
@@ -150,32 +148,9 @@ private fun BillingContent(
 }
 
 @Composable
-private fun CurrentPlanCard(user: User) {
-    val isPro = user.plan == Plan.PRO
+private fun MinutesCard(user: User) {
     ProtokolCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (isPro) Icons.Rounded.WorkspacePremium else Icons.Rounded.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(if (isPro) R.string.plan_pro else R.string.plan_free),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                val until = user.proUntil
-                if (isPro && until != null) {
-                    Text(
-                        stringResource(R.string.plan_pro_until, formatLongDate(until)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ProtokolTheme.colors.textSecondary,
-                    )
-                }
-            }
-        }
+        Text(stringResource(R.string.billing_your_minutes), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(14.dp))
         Row {
             Text(stringResource(R.string.billing_month_left), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -186,7 +161,7 @@ private fun CurrentPlanCard(user: User) {
         }
         Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(
-            progress = { if (user.minutesLimit == 0) 0f else user.minutesUsed.toFloat() / user.minutesLimit },
+            progress = { if (user.minutesLimit == 0) 0f else user.monthlyLeft.toFloat() / user.minutesLimit },
             modifier = Modifier.fillMaxWidth().height(8.dp),
             trackColor = ProtokolTheme.colors.surfaceSoft,
             strokeCap = StrokeCap.Round,
@@ -215,31 +190,15 @@ private fun Products(catalog: BillingCatalog, state: BillingUiState, onBuy: (Pro
     if (catalog.isTestMode) {
         Banner(stringResource(R.string.billing_test_mode))
     }
-    val isPro = state.user?.plan == Plan.PRO
-    val (subscriptions, packs) = catalog.products.partition { it.isSubscription }
-    if (subscriptions.isNotEmpty()) {
-        SectionHeader(stringResource(R.string.billing_section_plan), uppercase = true)
-        subscriptions.forEach { product ->
-            ProductCard(
-                product = product,
-                buttonText = stringResource(if (isPro) R.string.billing_extend else R.string.billing_buy),
-                isBuying = state.buyingProductId == product.id,
-                enabled = state.buyingProductId == null && !state.isCheckingPayment,
-                onBuy = { onBuy(product) },
-            )
-        }
-    }
-    if (packs.isNotEmpty()) {
-        SectionHeader(stringResource(R.string.billing_section_packs), uppercase = true)
-        packs.forEach { product ->
-            ProductCard(
-                product = product,
-                buttonText = stringResource(R.string.billing_buy),
-                isBuying = state.buyingProductId == product.id,
-                enabled = state.buyingProductId == null && !state.isCheckingPayment,
-                onBuy = { onBuy(product) },
-            )
-        }
+    SectionHeader(stringResource(R.string.billing_section_packs), uppercase = true)
+    catalog.products.forEach { product ->
+        ProductCard(
+            product = product,
+            buttonText = stringResource(R.string.billing_buy),
+            isBuying = state.buyingProductId == product.id,
+            enabled = state.buyingProductId == null && !state.isCheckingPayment,
+            onBuy = { onBuy(product) },
+        )
     }
     Text(
         stringResource(R.string.billing_footer),
@@ -302,8 +261,8 @@ private fun BillingPreview() {
                 user = User("Анна", "anna@example.ru", minutesUsed = 9, minutesLimit = 15, bonusMinutes = 60),
                 catalog = BillingCatalog(
                     listOf(
-                        Product("pro_month", true, "Про на 30 дней", "300 минут в месяц вместо 15.", 299, 300, 30),
-                        Product("pack_60", false, "60 минут", "Не сгорают.", 99, 60, 0),
+                        Product("pack_60", "60 минут", "Не сгорают.", 139, 60),
+                        Product("pack_300", "300 минут", "Минута вдвое дешевле.", 349, 300),
                     ),
                     isTestMode = true,
                 ),

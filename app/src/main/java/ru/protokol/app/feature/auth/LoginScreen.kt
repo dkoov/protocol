@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
 import android.net.Uri
 import ru.protokol.app.R
+import ru.protokol.app.core.ui.LegalLinks
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextAlign
 import ru.protokol.app.core.ui.asString
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
@@ -165,7 +171,7 @@ private fun LoginContent(
         ) {
             Text(stringResource(R.string.action_create_account), style = MaterialTheme.typography.labelLarge)
         }
-        if (state.providers.vk || state.providers.yandex) {
+        if (state.providers.yandex) {
             Spacer(Modifier.height(20.dp))
             Text(
                 stringResource(R.string.login_or),
@@ -174,26 +180,36 @@ private fun LoginContent(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             Spacer(Modifier.height(12.dp))
-            if (state.providers.yandex) {
-                ExternalLoginButton(
-                    text = stringResource(R.string.login_with_yandex),
-                    color = Color(0xFF000000),
-                    logo = { YandexLogo() },
-                    onClick = { onExternalLogin("yandex") },
-                )
-                Spacer(Modifier.height(10.dp))
-            }
-            if (state.providers.vk) {
-                ExternalLoginButton(
-                    text = stringResource(R.string.login_with_vk),
-                    color = Color(0xFF0077FF),
-                    logo = { VkLogo() },
-                    onClick = { onExternalLogin("vk") },
-                )
-            }
+            ExternalLoginButton(
+                text = stringResource(R.string.login_with_yandex),
+                color = Color(0xFF000000),
+                logo = { YandexLogo() },
+                onClick = { onExternalLogin("yandex") },
+            )
+            Spacer(Modifier.height(8.dp))
+            YandexConsentNote()
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/** Через Яндекс аккаунт создаётся без формы регистрации, поэтому условия — прямо под кнопкой. */
+@Composable
+private fun YandexConsentNote() {
+    val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
+    val text = buildAnnotatedString {
+        append(stringResource(R.string.login_yandex_note_start))
+        withLink(LinkAnnotation.Url(LegalLinks.terms, linkStyle)) { append(stringResource(R.string.login_yandex_note_terms)) }
+        append(stringResource(R.string.login_yandex_note_middle))
+        withLink(LinkAnnotation.Url(LegalLinks.privacy, linkStyle)) { append(stringResource(R.string.login_yandex_note_privacy)) }
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = ProtokolTheme.colors.textSecondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -227,25 +243,6 @@ private fun YandexLogo() {
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             lineHeight = 15.sp,
-        )
-    }
-}
-
-/** Знак VK: белая плашка с синими буквами. */
-@Composable
-private fun VkLogo() {
-    Box(
-        Modifier
-            .size(24.dp)
-            .background(Color.White, RoundedCornerShape(7.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "VK",
-            color = Color(0xFF0077FF),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            lineHeight = 11.sp,
         )
     }
 }

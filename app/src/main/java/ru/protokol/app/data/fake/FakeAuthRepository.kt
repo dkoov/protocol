@@ -4,9 +4,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import ru.protokol.app.domain.model.Plan
 import ru.protokol.app.domain.model.Product
-import java.time.LocalDateTime
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import ru.protokol.app.domain.model.LoginProviders
@@ -37,6 +35,7 @@ class FakeAuthRepository @Inject constructor() : AuthRepository {
         email: String,
         password: String,
         consentGiven: Boolean,
+        termsAccepted: Boolean,
     ): Result<RegisterOutcome> {
         delay(800)
         user.value = FakeData.user.copy(name = name, email = email, minutesUsed = 0)
@@ -63,18 +62,11 @@ class FakeAuthRepository @Inject constructor() : AuthRepository {
 
     override suspend fun refreshUser(): Result<Unit> = Result.success(Unit)
 
-    /** Демо-покупка: «Про» поднимает лимит, пакет добавляет минуты. */
+    /** Демо-покупка: минуты сразу на счёте. */
     fun applyPurchase(product: Product) {
-        user.update { u ->
-            u ?: return@update null
-            if (product.isSubscription) {
-                val start = u.proUntil?.takeIf { it.isAfter(LocalDateTime.now()) } ?: LocalDateTime.now()
-                u.copy(plan = Plan.PRO, minutesLimit = product.minutes, proUntil = start.plusDays(product.days.toLong()))
-            } else {
-                u.copy(bonusMinutes = u.bonusMinutes + product.minutes)
-            }
-        }
+        user.update { it?.copy(bonusMinutes = it.bonusMinutes + product.minutes) }
     }
+
 
     override suspend fun logout() {
         user.value = null

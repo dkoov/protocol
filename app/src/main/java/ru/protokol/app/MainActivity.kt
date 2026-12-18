@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
                 val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
                 val openMeetingId by viewModel.openMeetingId.collectAsStateWithLifecycle()
                 val billingReturn by viewModel.billingReturn.collectAsStateWithLifecycle()
+                val needsOnboarding by viewModel.needsOnboarding.collectAsStateWithLifecycle()
                 val authError by viewModel.authError.collectAsStateWithLifecycle()
                 authError?.let { error ->
                     val text = error.asString()
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
                         onMeetingOpened = viewModel::onMeetingOpened,
                         billingReturnPaymentId = billingReturn,
                         onBillingReturnHandled = viewModel::onBillingReturnHandled,
+                        needsOnboarding = needsOnboarding,
                     )
                 }
             }
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Нажали на уведомление «Итоги готовы» — открываем встречу.
-     * Вернулись из браузера после входа через VK/Яндекс — завершаем вход.
+     * Вернулись из браузера после входа через Яндекс — завершаем вход.
      * Вернулись со страницы оплаты — показываем «Тарифы и минуты».
      */
     private fun handleIntent(intent: Intent?) {

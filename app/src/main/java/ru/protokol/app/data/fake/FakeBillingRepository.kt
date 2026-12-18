@@ -17,9 +17,8 @@ class FakeBillingRepository @Inject constructor(
 ) : BillingRepository {
 
     private val products = listOf(
-        Product("pro_month", true, "Про на 30 дней", "300 минут в месяц вместо 15.", 299, 300, 30),
-        Product("pack_60", false, "60 минут", "Не сгорают.", 99, 60, 0),
-        Product("pack_300", false, "300 минут", "Не сгорают. Выгоднее на 30%.", 349, 300, 0),
+        Product("pack_60", "60 минут", "Не сгорают. Тратятся, когда бесплатные закончились.", 139, 60),
+        Product("pack_300", "300 минут", "Не сгорают. Минута выходит вдвое дешевле.", 349, 300),
     )
 
     override suspend fun catalog(): Result<BillingCatalog> = Result.success(BillingCatalog(products, isTestMode = true))

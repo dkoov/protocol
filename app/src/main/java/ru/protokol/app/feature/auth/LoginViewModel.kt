@@ -29,7 +29,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    /** Адрес входа через VK ID / Яндекс ID — экран откроет его в браузере. */
+    /** Адрес входа через Яндекс ID — экран откроет его в браузере. */
     fun externalLoginUrl(provider: String): String = authRepository.externalLoginUrl(provider)
 
     fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, error = null) }

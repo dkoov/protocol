@@ -18,10 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.HorizontalDivider
@@ -54,9 +52,7 @@ import ru.protokol.app.core.designsystem.component.ProtokolCard
 import ru.protokol.app.core.designsystem.component.SectionHeader
 import ru.protokol.app.data.fake.FakeData
 import ru.protokol.app.feature.settings.SettingsSection
-import ru.protokol.app.feature.billing.formatLongDate
-import ru.protokol.app.domain.model.Plan
-import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.rounded.AddShoppingCart
 
 @Composable
 fun ProfileScreen(
@@ -107,8 +103,6 @@ fun ProfileScreen(
 private val settingIcons = mapOf(
     SettingsSection.NOTIFICATIONS to Icons.Rounded.Notifications,
     SettingsSection.LANGUAGE to Icons.Rounded.Translate,
-    SettingsSection.AUDIO to Icons.Rounded.GraphicEq,
-    SettingsSection.STORAGE to Icons.Rounded.Storage,
     SettingsSection.PRIVACY to Icons.Rounded.Lock,
     SettingsSection.HELP to Icons.Rounded.SupportAgent,
 )
@@ -169,15 +163,13 @@ private fun ProfileContent(
             )
             Spacer(Modifier.height(8.dp))
             val hint = buildList {
-                val until = user?.proUntil
-                if (user?.plan == Plan.PRO && until != null) add(stringResource(R.string.profile_plan_pro, formatLongDate(until)))
                 if ((user?.bonusMinutes ?: 0) > 0) add(stringResource(R.string.profile_bonus, user?.bonusMinutes ?: 0))
                 add(stringResource(R.string.profile_minutes_hint))
             }.joinToString(" · ")
             Text(hint, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
             HorizontalDivider(Modifier.padding(top = 12.dp), color = ProtokolTheme.colors.line)
             SettingRow(
-                icon = Icons.Rounded.WorkspacePremium,
+                icon = Icons.Rounded.AddShoppingCart,
                 title = stringResource(R.string.profile_billing),
                 onClick = onOpenBilling,
                 tint = MaterialTheme.colorScheme.primary,

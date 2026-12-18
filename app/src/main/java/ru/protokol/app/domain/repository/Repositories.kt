@@ -92,7 +92,13 @@ interface AuthRepository {
 
     suspend fun login(email: String, password: String): Result<Unit>
 
-    suspend fun register(name: String, email: String, password: String, consentGiven: Boolean): Result<RegisterOutcome>
+    suspend fun register(
+        name: String,
+        email: String,
+        password: String,
+        consentGiven: Boolean,
+        termsAccepted: Boolean,
+    ): Result<RegisterOutcome>
 
     /** Код из письма после регистрации. При успехе — сразу вход. */
     suspend fun verifyEmail(email: String, code: String): Result<Unit>
@@ -106,10 +112,10 @@ interface AuthRepository {
 
     suspend fun loginProviders(): Result<LoginProviders>
 
-    /** Адрес, который открывается в браузере для входа через VK ID (`vk`) или Яндекс ID (`yandex`). */
+    /** Адрес, который открывается в браузере для входа через Яндекс ID (`yandex`). */
     fun externalLoginUrl(provider: String): String
 
-    /** Завершить вход через VK/Яндекс одноразовым кодом из ссылки protokol://auth?code=…. */
+    /** Завершить вход через Яндекс одноразовым кодом из ссылки protokol://auth?code=…. */
     suspend fun completeExternalLogin(code: String): Result<Unit>
 
     /** Перечитывает профиль (минуты тарифа меняются после каждой записи). */
