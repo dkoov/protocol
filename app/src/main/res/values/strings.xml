@@ -21,6 +21,11 @@
     <string name="nav_profile">Профиль</string>
 
     <!-- Вход / регистрация -->
+    <string name="auth_tagline">Записывайте, расшифровывайте\nи структурируйте встречи</string>
+    <string name="auth_tab_login">Вход</string>
+    <string name="auth_tab_register">Регистрация</string>
+    <string name="auth_email_hint">Эл. почта</string>
+    <string name="auth_password_hint">Пароль, не короче 8 символов</string>
     <string name="login_title">Вход</string>
     <string name="login_subtitle">Записывайте совещания — итоги, решения и задачи появятся сами</string>
     <string name="field_name">Имя</string>
