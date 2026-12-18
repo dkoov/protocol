@@ -14,6 +14,8 @@ data class BillingCatalog(
     val products: List<Product>,
     /** Учебная оплата: деньги не списываются. */
     val isTestMode: Boolean,
+    /** Оплата подключена. Если нет — цены показываются для справки, кнопки «Скоро». */
+    val paymentsEnabled: Boolean = true,
 )
 
 enum class PaymentStatus { PENDING, SUCCEEDED, CANCELED }

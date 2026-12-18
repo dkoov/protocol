@@ -245,6 +245,18 @@ class RemoteMeetingRepository @Inject constructor(
             dao.updateStatus(meetingId, response.status.toDomain().name)
         }
 
+    override suspend fun deleteMeeting(meetingId: String): Result<Unit> = runApi {
+        api.deleteMeeting(meetingId)
+    }.recoverCatching { e ->
+        // Встречи уже нет на сервере — всё равно убираем её с телефона.
+        if ((e as? ApiException)?.isNotFound != true) throw e
+    }.onSuccess {
+        dao.getById(meetingId)?.localAudioPath?.let { File(it).delete() }
+        dao.delete(meetingId)
+        details.update { it - meetingId }
+        documents.update { it - meetingId }
+    }
+
     override suspend fun clearLocal() {
         details.value = emptyMap()
         documents.value = emptyMap()

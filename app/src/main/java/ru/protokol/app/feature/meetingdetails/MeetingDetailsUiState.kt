@@ -36,6 +36,11 @@ data class MeetingDetailsUiState(
     val exportingFormat: ExportFormat? = null,
     /** Скачанный файл, который надо отдать в системное «Поделиться». */
     val exportedFile: LocalFile? = null,
+    /** Открыт диалог «Удалить встречу?». */
+    val isConfirmingDelete: Boolean = false,
+    val isDeleting: Boolean = false,
+    /** Встреча удалена — экран надо закрыть. */
+    val isDeleted: Boolean = false,
 ) {
     /** Итоги пересчитываются — показываем старые с пометкой «обновляем». */
     val isResummarizing: Boolean

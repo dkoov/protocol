@@ -64,7 +64,11 @@ fun ProductDto.toDomain(): Product = Product(
 )
 
 fun ProductListDto.toDomain(): BillingCatalog =
-    BillingCatalog(products = items.map { it.toDomain() }, isTestMode = provider == "test")
+    BillingCatalog(
+        products = items.map { it.toDomain() },
+        isTestMode = provider == "test",
+        paymentsEnabled = provider != "off",
+    )
 
 fun PaymentDto.toDomain(): Payment = Payment(
     id = id,
