@@ -2,6 +2,7 @@ package ru.protokol.app.core.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 enum class TaskSourceDto {
@@ -44,19 +45,12 @@ data class TaskInputRequest(
     val dueDate: String? = null,
 )
 
-/**
- * Частичное обновление. Поля, которые не меняем, оставляем null —
- * `explicitNulls = false` в Json не отправит их вовсе.
- */
+/** При очистке поля отправляем JsonNull. Пропущенное поле сервер оставляет без изменений. */
 @Serializable
 data class TaskEditRequest(
     val title: String,
-    val assignee: String? = null,
-    /**
-     * «2026-12-09» или JsonNull — срок убран. JsonElement, потому что обычный null клиент не отправляет
-     * (explicitNulls = false), а серверу нужно явное `"dueDate": null`, чтобы стереть срок.
-     */
-    val dueDate: kotlinx.serialization.json.JsonElement,
+    val assignee: JsonElement,
+    val dueDate: JsonElement,
 )
 
 @Serializable
