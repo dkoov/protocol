@@ -1,17 +1,12 @@
 package ru.protokol.app.navigation
 
 import androidx.compose.animation.fadeIn
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -20,8 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -30,7 +23,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.feature.auth.ForgotPasswordScreen
 import ru.protokol.app.feature.billing.BillingScreen
 import ru.protokol.app.feature.onboarding.OnboardingScreen
@@ -108,28 +100,18 @@ fun AppNavHost(
             navController.navigateToHomeClearing()
         }
     }
-    // Нижняя навигация видна только на четырёх корневых вкладках
-    val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
+    // Нижнее меню: на четырёх вкладках, а ещё на записи и обработке (как в макете).
+    val selectedTab = TopLevelDestination.entries.firstOrNull { currentDestination.isOn(it) }
+    val showTabBar = selectedTab != null || currentDestination?.let {
+        it.hasRoute(RecorderRoute::class) || it.hasRoute(ProcessingRoute::class)
+    } == true
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        // Инсеты каждый экран обрабатывает сам (statusBarsPadding / navigationBarsPadding)
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (showBottomBar) {
-                ProtokolBottomBar(
-                    currentDestination = currentDestination,
-                    onSelect = { navController.navigateToTopLevel(it) },
-                )
-            }
-        },
-    ) { innerPadding ->
+    // Меню плавает поверх контента: экраны сами оставляют снизу место (Dimens.TabBarClearance).
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             enterTransition = { fadeIn() },
             exitTransition = { fadeOut() },
         ) {
@@ -223,28 +205,16 @@ fun AppNavHost(
                 MeetingDetailsScreen(onBack = { navController.popBackStack() })
             }
         }
-    }
-}
-
-@Composable
-private fun ProtokolBottomBar(
-    currentDestination: NavDestination?,
-    onSelect: (TopLevelDestination) -> Unit,
-) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-        TopLevelDestination.entries.forEach { destination ->
-            NavigationBarItem(
-                selected = currentDestination.isOn(destination),
-                onClick = { onSelect(destination) },
-                icon = { Icon(destination.icon, contentDescription = null) },
-                label = { Text(stringResource(destination.labelRes), style = MaterialTheme.typography.labelSmall) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    unselectedIconColor = ProtokolTheme.colors.textSecondary,
-                    unselectedTextColor = ProtokolTheme.colors.textSecondary,
-                ),
+        if (showTabBar) {
+            ProtokolTabBar(
+                selected = selectedTab,
+                onSelect = { navController.navigateToTopLevel(it) },
+                onMicClick = {
+                    if (currentDestination?.hasRoute(RecorderRoute::class) != true) {
+                        navController.navigate(RecorderRoute) { launchSingleTop = true }
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
