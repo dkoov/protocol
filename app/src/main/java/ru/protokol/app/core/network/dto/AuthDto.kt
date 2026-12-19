@@ -36,6 +36,22 @@ data class AuthResponseDto(
 )
 
 @Serializable
+data class UpdateMeRequest(val name: String)
+
+@Serializable
+data class ChangeEmailRequest(val email: String)
+
+@Serializable
+data class ConfirmEmailChangeRequest(val code: String)
+
+/** [verificationRequired] — на новую почту ушёл код, почта сменится после его ввода. */
+@Serializable
+data class ChangeEmailResponseDto(
+    val user: UserDto,
+    val verificationRequired: Boolean,
+)
+
+@Serializable
 data class UserDto(
     val id: String,
     val name: String,

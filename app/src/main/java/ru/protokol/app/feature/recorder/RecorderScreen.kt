@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import ru.protokol.app.core.ui.ConfirmProcessingDialog
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.ProtokolType
@@ -85,7 +86,6 @@ import java.time.LocalDateTime
 
 @Composable
 fun RecorderScreen(
-    onClose: () -> Unit,
     onFinished: (meetingId: String) -> Unit,
     viewModel: RecorderViewModel = hiltViewModel(),
 ) {
@@ -104,12 +104,43 @@ fun RecorderScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { result -> viewModel.onPermissionResult(result[Manifest.permission.RECORD_AUDIO] == true) }
-    LaunchedEffect(Unit) {
+    val startRecording = {
         val permissions = buildList {
             add(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
         }
         permissionLauncher.launch(permissions.toTypedArray())
+    }
+    // Запись начинается только по нажатию на микрофон на этом экране.
+
+    if (state.showConfirm) {
+        ConfirmProcessingDialog(
+            title = state.title.trim().ifBlank { defaultTitle },
+            durationMs = state.elapsedMs,
+            dismissText = stringResource(R.string.confirm_processing_back),
+            onConfirm = { viewModel.onConfirmStart(defaultTitle) },
+            onDismiss = viewModel::onConfirmDismiss,
+        )
+    }
+    if (state.showTooShort) {
+        AlertDialog(
+            onDismissRequest = viewModel::onTooShortDismiss,
+            title = { Text(stringResource(R.string.recorder_too_short_title)) },
+            text = { Text(stringResource(R.string.recorder_too_short_text)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::onTooShortContinue) {
+                    Text(stringResource(R.string.recorder_too_short_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    viewModel.onTooShortDismiss()
+                    viewModel.onCancel()
+                }) {
+                    Text(stringResource(R.string.recorder_too_short_delete), color = ProtokolTheme.colors.danger)
+                }
+            },
+        )
     }
 
     val pickDocument = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -125,7 +156,7 @@ fun RecorderScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmCancel = false
-                    viewModel.onCancel(onClose)
+                    viewModel.onCancel()
                 }) {
                     Text(stringResource(R.string.recorder_cancel), color = ProtokolTheme.colors.danger)
                 }
@@ -142,12 +173,12 @@ fun RecorderScreen(
         state = state,
         onAttachDocument = { pickDocument.launch("*/*") },
         // Крестик только закрывает экран: запись продолжается и видна на главной.
-        onClose = onClose,
         onCancelRecording = { confirmCancel = true },
         onTitleChange = viewModel::onTitleChange,
         onMark = viewModel::onMark,
         onFinish = { viewModel.onFinish(defaultTitle) },
         onTogglePause = viewModel::onTogglePause,
+        onStart = startRecording,
     )
 }
 
@@ -156,12 +187,12 @@ fun RecorderScreen(
 private fun RecorderContent(
     state: RecorderUiState,
     onAttachDocument: () -> Unit,
-    onClose: () -> Unit,
     onCancelRecording: () -> Unit,
     onTitleChange: (String) -> Unit,
     onMark: () -> Unit,
     onFinish: () -> Unit,
     onTogglePause: () -> Unit,
+    onStart: () -> Unit = {},
 ) {
     val c = ProtokolTheme.colors
     // Запись остановлена (например, «Завершить» без сети) — честно пишем, что она сохранена.
@@ -171,18 +202,13 @@ private fun RecorderContent(
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        // Шапка: × слева, «НОВАЯ ЗАПИСЬ» по центру
+        // Шапка: «НОВАЯ ЗАПИСЬ» по центру. Крестика нет — это отдельный раздел меню, а не окно поверх.
         Box(
             Modifier
                 .fillMaxWidth()
-                .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, top = 16.dp),
+                .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, top = 16.dp)
+                .height(44.dp),
         ) {
-            HeaderIconButton(
-                icon = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.action_close),
-                onClick = onClose,
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
             Text(
                 stringResource(R.string.recorder_header).uppercase(),
                 style = ProtokolType.label,
@@ -247,12 +273,13 @@ private fun RecorderContent(
             MicHalo(
                 level = state.level,
                 active = state.isRecording && !state.isPaused,
-                onClick = onTogglePause,
+                idle = state.isIdle,
+                onClick = if (state.isIdle) onStart else onTogglePause,
             )
 
             Spacer(Modifier.height(20.dp))
             Text(formatTimecode(state.elapsedMs), style = ProtokolType.display, color = c.ink)
-            RecordingIndicator(isPaused = state.isPaused, isStopped = isStopped)
+            RecordingIndicator(isPaused = state.isPaused, isStopped = isStopped, isIdle = state.isIdle)
 
             // Управление: Метка / Завершить / Пауза
             Spacer(Modifier.height(24.dp))
@@ -371,7 +398,7 @@ private fun TranscriptionLanguage.recorderLabel(): Int = when (this) {
 
 /** Красный микрофон 120 на розовом круге 220; круг «дышит» в такт громкости. Тап — пауза/продолжить. */
 @Composable
-private fun MicHalo(level: Float, active: Boolean, onClick: () -> Unit) {
+private fun MicHalo(level: Float, active: Boolean, onClick: () -> Unit, idle: Boolean = false) {
     val scale by animateFloatAsState(
         targetValue = if (active) 0.9f + 0.1f * level.coerceIn(0f, 1f) else 0.9f,
         animationSpec = tween(120),
@@ -382,19 +409,27 @@ private fun MicHalo(level: Float, active: Boolean, onClick: () -> Unit) {
             Modifier
                 .size(220.dp)
                 .scale(scale)
-                .background(ProtokolTheme.colors.dangerSoft, CircleShape),
+                .background(if (idle) ProtokolTheme.colors.accentSoft else ProtokolTheme.colors.dangerSoft, CircleShape),
         )
         MicButton(
             onClick = onClick,
             size = 120.dp,
-            recording = true,
-            contentDescription = stringResource(R.string.recorder_pause),
+            recording = !idle,
+            contentDescription = stringResource(if (idle) R.string.recorder_start else R.string.recorder_pause),
         )
     }
 }
 
 @Composable
-private fun RecordingIndicator(isPaused: Boolean, isStopped: Boolean) {
+private fun RecordingIndicator(isPaused: Boolean, isStopped: Boolean, isIdle: Boolean = false) {
+    if (isIdle) {
+        Text(
+            stringResource(R.string.recorder_tap_to_start),
+            style = ProtokolType.bodyStrong,
+            color = ProtokolTheme.colors.textMuted,
+        )
+        return
+    }
     val c = ProtokolTheme.colors
     val still = isPaused || isStopped
     val transition = rememberInfiniteTransition(label = "blink")
@@ -509,7 +544,7 @@ private fun RecorderPreview() {
                 marks = listOf(220_000, 492_000),
                 level = 0.6f,
             ),
-            onAttachDocument = {}, onClose = {}, onCancelRecording = {}, onTitleChange = {}, onMark = {}, onFinish = {}, onTogglePause = {},
+            onAttachDocument = {}, onCancelRecording = {}, onTitleChange = {}, onMark = {}, onFinish = {}, onTogglePause = {},
         )
     }
 }

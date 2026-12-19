@@ -27,6 +27,19 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import ru.protokol.app.core.ui.asString
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.ProtokolType
@@ -47,11 +60,23 @@ import java.util.Locale
 @Composable
 fun TasksScreen(viewModel: TasksViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     TasksContent(
         state = state,
         onFilterChange = viewModel::onFilterChange,
         onTaskCheckedChange = viewModel::onTaskCheckedChange,
+        onEditTask = viewModel::onEditTask,
     )
+    state.editing?.let { task ->
+        TaskEditSheet(task = task, onDismiss = viewModel::onEditDismiss, onSave = viewModel::onEditSave)
+    }
+    state.error?.let { error ->
+        val text = error.asString()
+        LaunchedEffect(error) {
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            viewModel.onErrorShown()
+        }
+    }
 }
 
 /** Экран «Задачи» (макет 14): фильтры и задачи, сгруппированные по встречам. */
@@ -60,6 +85,7 @@ private fun TasksContent(
     state: TasksUiState,
     onFilterChange: (TasksFilter) -> Unit,
     onTaskCheckedChange: (String, Boolean) -> Unit,
+    onEditTask: (Task) -> Unit = {},
 ) {
     val c = ProtokolTheme.colors
     LazyColumn(
@@ -134,10 +160,24 @@ private fun TasksContent(
                             )
                         }
                     }
-                    PCard(contentPadding = PaddingValues(0.dp)) {
+                    PCard(contentPadding = PaddingValues(0.dp), modifier = Modifier.animateContentSize()) {
                         group.tasks.forEachIndexed { i, task ->
-                            if (i > 0) RowDivider()
-                            TaskItem(task = task, onCheckedChange = { onTaskCheckedChange(task.id, it) })
+                            key(task.id) {
+                                // Отмеченная задача сначала видна зачёркнутой, потом сворачивается и исчезает.
+                                AnimatedVisibility(
+                                    visible = task.id !in state.hidingIds,
+                                    exit = shrinkVertically(tween(300)) + fadeOut(tween(250)),
+                                ) {
+                                    Column {
+                                        if (i > 0) RowDivider()
+                                        TaskItem(
+                                            task = task,
+                                            onCheckedChange = { onTaskCheckedChange(task.id, it) },
+                                            onEdit = { onEditTask(task) },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -157,18 +197,33 @@ private fun emptyTextRes(state: TasksUiState): Int = when (state.filter) {
  * Просроченная — красным, выполненная — зачёркнута. Используется и на экране встречи.
  */
 @Composable
-internal fun TaskItem(task: Task, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun TaskItem(
+    task: Task,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null,
+) {
     val c = ProtokolTheme.colors
     val today = LocalDate.now()
     val overdue = !task.isDone && task.dueDate?.isBefore(today) == true
+    // Отметка «выполнено» не исчезает мгновенно: текст плавно сереет и зачёркивается.
+    val textColor by animateColorAsState(if (task.isDone) c.textSubtle else c.ink, tween(250), label = "taskText")
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!task.isDone) }
+            .clickable { if (onEdit != null) onEdit() else onCheckedChange(!task.isDone) }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CheckCircle(checked = task.isDone, overdue = overdue, size = 22.dp)
+        // Кружок — отдельная зона нажатия: отметить выполненной. Тап по тексту — изменить задачу.
+        CheckCircle(
+            checked = task.isDone,
+            overdue = overdue,
+            size = 22.dp,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable { onCheckedChange(!task.isDone) },
+        )
         Column(
             Modifier
                 .weight(1f)
@@ -177,7 +232,7 @@ internal fun TaskItem(task: Task, onCheckedChange: (Boolean) -> Unit, modifier: 
             Text(
                 task.title,
                 style = ProtokolType.body.copy(fontSize = 16.sp),
-                color = if (task.isDone) c.textSubtle else c.ink,
+                color = textColor,
                 textDecoration = if (task.isDone) TextDecoration.LineThrough else null,
             )
             if (task.assignee.isNotBlank()) {

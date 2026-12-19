@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_greeting_morning">Доброе утро</string>
+    <string name="home_greeting_day">Добрый день</string>
+    <string name="home_greeting_evening">Добрый вечер</string>
+    <string name="home_greeting_night">Доброй ночи</string>
+    <string name="home_greeting_named">%1$s, %2$s</string>
+    <string name="home_glad_to_see">Рады видеть вас снова</string>
+    <string name="home_last_meeting">Последняя встреча</string>
+    <string name="home_quick_access">Быстрый доступ</string>
+    <string name="home_my_meetings">Мои встречи</string>
+    <string name="home_protocol_ready">Протокол готов</string>
+</resources>

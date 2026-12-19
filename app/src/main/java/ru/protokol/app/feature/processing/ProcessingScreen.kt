@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -58,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import androidx.compose.material.icons.rounded.Check
+import ru.protokol.app.core.designsystem.component.TagTone
+import ru.protokol.app.core.designsystem.component.PTag
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.ProtokolType
@@ -119,6 +123,24 @@ fun ProcessingScreen(
         )
     }
 
+    var confirmStop by rememberSaveable { mutableStateOf(false) }
+    if (confirmStop) {
+        AlertDialog(
+            onDismissRequest = { confirmStop = false },
+            title = { Text(stringResource(R.string.processing_stop_title)) },
+            text = { Text(stringResource(R.string.processing_stop_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmStop = false
+                    viewModel.onCancelProcessing()
+                }) { Text(stringResource(R.string.processing_stop_confirm), color = ProtokolTheme.colors.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmStop = false }) { Text(stringResource(R.string.processing_stop_continue)) }
+            },
+        )
+    }
+
     if (state.failure != null) {
         FailedContent(
             state = state,
@@ -127,7 +149,7 @@ fun ProcessingScreen(
             onDelete = { confirmDelete = true },
         )
     } else {
-        ProcessingContent(state = state, onClose = onClose)
+        ProcessingContent(state = state, onClose = onClose, onStop = { confirmStop = true })
     }
 }
 
@@ -163,7 +185,7 @@ private fun Header(onBack: () -> Unit, onClose: (() -> Unit)?) {
 }
 
 @Composable
-private fun ProcessingContent(state: ProcessingUiState, onClose: () -> Unit) {
+private fun ProcessingContent(state: ProcessingUiState, onClose: () -> Unit, onStop: () -> Unit) {
     val c = ProtokolTheme.colors
     val progress by animateFloatAsState(state.progress, label = "progress")
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -233,6 +255,18 @@ private fun ProcessingContent(state: ProcessingUiState, onClose: () -> Unit) {
                         color = c.ink,
                     )
                 }
+            }
+
+            // Пока протокол не готов, обработку можно остановить (например, выбрали не тот файл).
+            if (!state.isDone && state.currentStage < ProcessingStage.entries.size) {
+                Spacer(Modifier.height(12.dp))
+                PButton(
+                    text = stringResource(R.string.processing_stop),
+                    onClick = onStop,
+                    kind = ButtonKind.Text,
+                    icon = Icons.Rounded.StopCircle,
+                    loading = state.isCancelling,
+                )
             }
         }
     }
@@ -346,6 +380,14 @@ private fun FailedContent(
                 color = c.textMuted,
                 textAlign = TextAlign.Center,
             )
+            if (state.minutesRefunded) {
+                Spacer(Modifier.height(10.dp))
+                PTag(
+                    stringResource(R.string.processing_minutes_refunded),
+                    tone = TagTone.Success,
+                    icon = Icons.Rounded.Check,
+                )
+            }
             // Причина с сервера или от загрузки файла — если есть.
             state.failure?.takeIf { it.isNotBlank() }?.let { reason ->
                 Spacer(Modifier.height(4.dp))
@@ -386,7 +428,7 @@ private fun FailedContent(
 @Composable
 private fun ProcessingPreview() {
     ProtokolTheme {
-        ProcessingContent(ProcessingUiState("Планёрка отдела продаж", durationSec = 2520, currentStage = 2, progress = 0.68f), onClose = {})
+        ProcessingContent(ProcessingUiState("Планёрка отдела продаж", durationSec = 2520, currentStage = 2, progress = 0.68f), onClose = {}, onStop = {})
     }
 }
 

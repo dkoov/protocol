@@ -1,6 +1,7 @@
 package ru.protokol.app.feature.processing
 
 import android.content.Context
+import android.widget.Toast
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.protokol.app.R
 import ru.protokol.app.core.ui.toUiMessage
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.repository.MeetingRepository
@@ -30,7 +32,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ProcessingViewModel @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val meetingRepository: MeetingRepository,
 ) : ViewModel() {
@@ -69,7 +71,7 @@ class ProcessingViewModel @Inject constructor(
                     _uiState.update { it.copy(isDone = true) }
                 }
                 MeetingStatus.FAILED -> _uiState.update {
-                    it.copy(failure = p.error.orEmpty())
+                    it.copy(failure = p.error.orEmpty(), minutesRefunded = p.minutesRefunded)
                 }
                 else -> {
                     val stage = ProcessingStage.forStatus(p.status).ordinal
@@ -91,6 +93,29 @@ class ProcessingViewModel @Inject constructor(
             meetingRepository.deleteMeeting(meetingId)
                 .onSuccess { _uiState.update { it.copy(isDeleting = false, isDeleted = true) } }
                 .onFailure { e -> _uiState.update { it.copy(isDeleting = false, error = e.toUiMessage()) } }
+        }
+    }
+
+    /**
+     * «Остановить обработку»: снимаем загрузку файла, если она ещё идёт, и просим сервер остановить
+     * обработку. Сервер удалит встречу и спишет минуты только за уже распознанную речь.
+     */
+    fun onCancelProcessing() {
+        if (_uiState.value.isCancelling) return
+        _uiState.update { it.copy(isCancelling = true) }
+        WorkManager.getInstance(context).cancelUniqueWork(UploadWorker.uniqueName(meetingId))
+        viewModelScope.launch {
+            meetingRepository.cancelProcessing(meetingId)
+                .onSuccess { charged ->
+                    val text = if (charged > 0) {
+                        context.getString(R.string.processing_stopped_charged, charged)
+                    } else {
+                        context.getString(R.string.processing_stopped_free)
+                    }
+                    Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+                    _uiState.update { it.copy(isCancelling = false, isDeleted = true) }
+                }
+                .onFailure { e -> _uiState.update { it.copy(isCancelling = false, error = e.toUiMessage()) } }
         }
     }
 

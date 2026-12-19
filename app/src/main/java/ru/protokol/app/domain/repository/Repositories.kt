@@ -70,6 +70,12 @@ interface MeetingRepository {
     /** Удаляет встречу на сервере вместе с расшифровкой, итогами, задачами и документами. */
     suspend fun deleteMeeting(meetingId: String): Result<Unit>
 
+    /**
+     * Останавливает обработку и удаляет встречу. Минуты списываются только за речь, которую ИИ уже
+     * распознал. Возвращает, сколько минут списано.
+     */
+    suspend fun cancelProcessing(meetingId: String): Result<Int>
+
     /** Стирает локальный кэш (выход из аккаунта). */
     suspend fun clearLocal()
 }
@@ -80,6 +86,9 @@ interface TaskRepository {
     fun observeTasksForMeeting(meetingId: String): Flow<List<Task>>
 
     suspend fun setDone(taskId: String, isDone: Boolean): Result<Unit>
+
+    /** Изменить текст, ответственного и срок задачи. [dueDate] = null — срок убран. */
+    suspend fun editTask(taskId: String, title: String, assignee: String, dueDate: java.time.LocalDate?): Result<Unit>
 
     /** Перечитать задачи встречи с сервера (после пересчёта итогов они меняются). */
     suspend fun refreshForMeeting(meetingId: String): Result<Unit>
@@ -126,6 +135,14 @@ interface AuthRepository {
 
     /** Перечитывает профиль (минуты тарифа меняются после каждой записи). */
     suspend fun refreshUser(): Result<Unit>
+
+    /** Сменить имя в профиле. */
+    suspend fun updateName(name: String): Result<Unit>
+
+    /** Сменить почту. true — на новый адрес ушёл код, нужен [confirmEmailChange]; false — почта уже сменилась. */
+    suspend fun changeEmail(email: String): Result<Boolean>
+
+    suspend fun confirmEmailChange(code: String): Result<Unit>
 
     suspend fun logout()
 

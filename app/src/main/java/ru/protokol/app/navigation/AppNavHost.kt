@@ -33,6 +33,7 @@ import ru.protokol.app.feature.home.HomeScreen
 import ru.protokol.app.feature.meetingdetails.MeetingDetailsScreen
 import ru.protokol.app.feature.meetings.MeetingsScreen
 import ru.protokol.app.feature.processing.ProcessingScreen
+import ru.protokol.app.feature.profile.EditProfileScreen
 import ru.protokol.app.feature.profile.ProfileScreen
 import ru.protokol.app.feature.recorder.RecorderScreen
 import ru.protokol.app.feature.settings.SettingsScreen
@@ -145,7 +146,7 @@ fun AppNavHost(
             }
             composable<HomeRoute> {
                 HomeScreen(
-                    onStartRecording = { navController.navigate(RecorderRoute) { launchSingleTop = true } },
+                    onStartRecording = { navController.navigateToSection(RecorderRoute) },
                     onMeetingClick = { navController.navigate(MeetingDetailsRoute(it)) },
                     onAllMeetings = { navController.navigateToTopLevel(TopLevelDestination.MEETINGS) },
                     onProfileClick = { navController.navigateToTopLevel(TopLevelDestination.PROFILE) },
@@ -163,6 +164,7 @@ fun AppNavHost(
                 ProfileScreen(
                     onOpenSettings = { section -> navController.navigate(SettingsRoute(section.name)) },
                     onOpenBilling = { navController.navigate(BillingRoute()) },
+                    onEditProfile = { navController.navigate(EditProfileRoute) },
                     onLoggedOut = {
                         navController.navigate(LoginRoute) {
                             popUpTo(navController.graph.id) { inclusive = true }
@@ -172,6 +174,9 @@ fun AppNavHost(
             }
             composable<OnboardingRoute> {
                 OnboardingScreen(onFinish = { navController.popBackStack() })
+            }
+            composable<EditProfileRoute> {
+                EditProfileScreen(onBack = { navController.popBackStack() })
             }
             composable<BillingRoute> {
                 BillingScreen(onBack = { navController.popBackStack() })
@@ -185,7 +190,6 @@ fun AppNavHost(
             }
             composable<RecorderRoute> {
                 RecorderScreen(
-                    onClose = { navController.popBackStack() },
                     onFinished = { meetingId ->
                         navController.navigate(ProcessingRoute(meetingId)) {
                             popUpTo<RecorderRoute> { inclusive = true }
@@ -196,12 +200,7 @@ fun AppNavHost(
             composable<ProcessingRoute> {
                 ProcessingScreen(
                     onClose = { navController.popBackStack() },
-                    onRecordAgain = {
-                        navController.navigate(RecorderRoute) {
-                            popUpTo<ProcessingRoute> { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
+                    onRecordAgain = { navController.navigateToSection(RecorderRoute) },
                     onDone = { meetingId ->
                         navController.navigate(MeetingDetailsRoute(meetingId)) {
                             popUpTo<ProcessingRoute> { inclusive = true }
@@ -217,11 +216,7 @@ fun AppNavHost(
             ProtokolTabBar(
                 selected = selectedTab,
                 onSelect = { navController.navigateToTopLevel(it) },
-                onMicClick = {
-                    if (currentDestination?.hasRoute(RecorderRoute::class) != true) {
-                        navController.navigate(RecorderRoute) { launchSingleTop = true }
-                    }
-                },
+                onMicClick = { navController.navigateToSection(RecorderRoute) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -231,11 +226,18 @@ fun AppNavHost(
 private fun NavDestination?.isOn(destination: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
 
-private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
-    navigate(destination.route) {
-        popUpTo<HomeRoute> { saveState = true }
+private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) =
+    navigateToSection(destination.route)
+
+/**
+ * Открывает раздел меню (вкладку или «Запись») напрямую по его маршруту: всё, что было открыто поверх
+ * главной, закрывается, а прошлый стек раздела не восстанавливается. Поэтому ни один раздел не «тянет»
+ * за собой экран записи — сама запись при этом продолжается в [ru.protokol.app.service.RecordingService].
+ */
+private fun NavHostController.navigateToSection(route: Any) {
+    navigate(route) {
+        popUpTo<HomeRoute>()
         launchSingleTop = true
-        restoreState = true
     }
 }
 

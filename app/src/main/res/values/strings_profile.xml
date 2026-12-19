@@ -4,6 +4,9 @@
     <string name="profile_minutes_in_month">Минуты в %1$s</string>
     <string name="profile_free_plan">бесплатный тариф</string>
     <string name="profile_minutes_left">из %1$d минут</string>
+    <string name="profile_minutes_rest">Остаток</string>
+    <string name="profile_minutes_ratio">%1$d/%2$d</string>
+    <string name="profile_minutes_unit">мин</string>
     <string name="profile_limit_reset">Лимит обновится 1-го числа следующего месяца</string>
     <string name="profile_buy_minutes">Купить минуты</string>
     <string name="profile_notifications_sub">когда протокол готов</string>

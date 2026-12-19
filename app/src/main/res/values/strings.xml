@@ -167,7 +167,7 @@
     <string name="profile_title">Профиль</string>
     <string name="profile_minutes">Минуты в месяце</string>
     <string name="profile_minutes_value">%1$d / %2$d</string>
-    <string name="profile_minutes_hint">Лимит обновится 1-го числа</string>
+    <string name="profile_minutes_hint">Лимит обновится 1-го числа следующего месяца</string>
     <string name="settings_header">Настройки</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_language">Язык расшифровки</string>
@@ -269,7 +269,7 @@
     <string name="faq_q_documents">Зачем прикреплять документы?</string>
     <string name="faq_a_documents">Повестка, договор или презентация помогают точнее распознать термины и имена и учесть их в итогах. Если документ добавлен после обработки, нажмите «Пересчитать итоги».</string>
     <string name="faq_q_minutes">Что такое минуты в профиле?</string>
-    <string name="faq_a_minutes">Каждый месяц даётся 20 бесплатных минут записи, счётчик обнуляется первого числа. Пакеты минут появятся вместе с оплатой: Профиль → Минуты и тарифы.</string>
+    <string name="faq_a_minutes">Каждый месяц даётся 20 бесплатных минут записи, лимит обновится 1-го числа следующего месяца. Пакеты минут появятся вместе с оплатой: Профиль → Минуты и тарифы.</string>
     <string name="faq_q_access">Не могу войти в аккаунт</string>
     <string name="faq_a_access">Забыли пароль — нажмите «Забыли пароль?» на экране входа, код придёт на почту. Нет доступа к почте — напишите в поддержку с любого адреса: имя в аккаунте, примерную дату регистрации и названия пары встреч. Если всё совпадёт, привяжем аккаунт к новой почте.</string>
     <string name="faq_q_offline">Работает ли без интернета?</string>
@@ -280,13 +280,13 @@
     <string name="billing_minutes_of">%1$d из %2$d мин</string>
     <string name="billing_bonus">Купленные минуты</string>
     <string name="billing_minutes">%1$d мин</string>
-    <string name="billing_order_hint">Сначала тратятся бесплатные минуты, потом купленные. Бесплатные обновляются 1-го числа, купленные не сгорают.</string>
+    <string name="billing_order_hint">Сначала тратятся бесплатные минуты, потом купленные. Лимит бесплатных обновится 1-го числа следующего месяца, купленные не сгорают.</string>
     <string name="billing_test_mode">Учебная оплата: деньги не списываются, карта не нужна.</string>
     <string name="billing_section_packs">Пакеты минут</string>
     <string name="billing_buy">Купить</string>
     <string name="billing_soon">Скоро</string>
     <string name="billing_soon_banner">Оплата скоро появится. Пока каждый месяц доступны бесплатные минуты.</string>
-    <string name="billing_soon_footer">Пакеты появятся вместе с оплатой. Бесплатные минуты обновляются 1-го числа каждого месяца.</string>
+    <string name="billing_soon_footer">Пакеты появятся вместе с оплатой. Лимит обновится 1-го числа следующего месяца.</string>
     <string name="billing_price">%1$d ₽</string>
     <string name="billing_footer">Оплата откроется в браузере. Минуты начислятся сразу после оплаты.</string>
     <string name="billing_checking">Проверяем оплату…</string>

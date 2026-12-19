@@ -27,6 +27,11 @@ class FakeTaskRepository @Inject constructor() : TaskRepository {
         return Result.success(Unit)
     }
 
+    override suspend fun editTask(taskId: String, title: String, assignee: String, dueDate: java.time.LocalDate?): Result<Unit> {
+        tasks.update { list -> list.map { if (it.id == taskId) it.copy(title = title, assignee = assignee, dueDate = dueDate) else it } }
+        return Result.success(Unit)
+    }
+
     override suspend fun refreshForMeeting(meetingId: String): Result<Unit> = Result.success(Unit)
 
     override fun forgetMeeting(meetingId: String) {

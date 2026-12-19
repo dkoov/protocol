@@ -2,6 +2,7 @@ package ru.protokol.app.feature.profile
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,6 +73,7 @@ fun ProfileScreen(
     onOpenSettings: (SettingsSection) -> Unit,
     onOpenBilling: () -> Unit,
     onLoggedOut: () -> Unit,
+    onEditProfile: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +90,7 @@ fun ProfileScreen(
         state = state,
         onSettingClick = onOpenSettings,
         onOpenBilling = onOpenBilling,
+        onEditProfile = onEditProfile,
         onLogout = viewModel::onLogout,
         onDeleteAccount = viewModel::onDeleteAccount,
     )
@@ -127,6 +130,7 @@ private fun ProfileContent(
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
     onOpenBilling: () -> Unit = {},
+    onEditProfile: () -> Unit = {},
 ) {
     val c = ProtokolTheme.colors
     val user = state.user
@@ -147,8 +151,11 @@ private fun ProfileContent(
         }
         Spacer(Modifier.height(14.dp))
 
-        // Имя и email
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Имя и email; тап — «Изменить профиль»
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onEditProfile),
+        ) {
             Box(Modifier.size(60.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
                 Text(initials(user?.name.orEmpty()), style = ProtokolType.heading, color = Color.White)
             }
@@ -157,6 +164,11 @@ private fun ProfileContent(
                 Text(user?.name.orEmpty(), style = ProtokolType.heading, color = c.ink)
                 Text(user?.email.orEmpty(), style = ProtokolType.body, color = c.textMuted)
             }
+            HeaderIconButton(
+                icon = Icons.Outlined.Edit,
+                contentDescription = stringResource(R.string.profile_edit_open),
+                onClick = onEditProfile,
+            )
         }
         Spacer(Modifier.height(24.dp))
 
@@ -176,11 +188,19 @@ private fun ProfileContent(
                 Text(stringResource(R.string.profile_free_plan), style = ProtokolType.caption.copy(fontSize = 14.sp), color = muted)
             }
             Spacer(Modifier.height(16.dp))
+            // «Остаток 16/20 мин»: сколько бесплатных минут осталось в этом месяце из лимита.
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(left.toString(), style = ProtokolType.titleS, color = Color.White)
-                Spacer(Modifier.width(8.dp))
                 Text(
-                    stringResource(R.string.profile_minutes_left, limit),
+                    stringResource(R.string.profile_minutes_rest),
+                    style = ProtokolType.body.copy(fontSize = 16.sp),
+                    color = muted,
+                    modifier = Modifier.padding(bottom = 2.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.profile_minutes_ratio, left, limit), style = ProtokolType.titleS, color = Color.White)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.profile_minutes_unit),
                     style = ProtokolType.body.copy(fontSize = 16.sp),
                     color = muted,
                     modifier = Modifier.padding(bottom = 2.dp),

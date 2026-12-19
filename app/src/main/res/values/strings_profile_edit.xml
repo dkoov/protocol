@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit_title">Изменить профиль</string>
+    <string name="profile_edit_name">Имя</string>
+    <string name="profile_edit_email">Эл. почта</string>
+    <string name="profile_edit_hint">Если поменяете почту, на новый адрес придёт код — почта сменится, когда вы его введёте. Пароль меняется в разделе «Конфиденциальность».</string>
+    <string name="profile_edit_code_sent">Код отправили на %1$s. Введите его, чтобы сменить почту.</string>
+    <string name="profile_edit_confirm">Подтвердить почту</string>
+    <string name="profile_edit_resend">Отправить код ещё раз</string>
+    <string name="profile_edit_open">Изменить профиль</string>
+</resources>

@@ -8,7 +8,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.protokol.app.core.network.ProtokolApi
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import ru.protokol.app.core.network.dto.TaskEditRequest
 import ru.protokol.app.core.network.dto.TaskPatchRequest
+import java.time.LocalDate
 import ru.protokol.app.core.network.mapper.toDomain
 import ru.protokol.app.core.network.runApi
 import ru.protokol.app.domain.model.Task
@@ -49,6 +53,18 @@ class RemoteTaskRepository @Inject constructor(
             .map { dto -> tasks.update { it.orEmpty() + (taskId to dto.toDomain()) } }
             .onFailure { tasks.update { it.orEmpty() + (taskId to before) } }
     }
+
+    override suspend fun editTask(taskId: String, title: String, assignee: String, dueDate: LocalDate?): Result<Unit> =
+        runApi {
+            api.editTask(
+                taskId,
+                TaskEditRequest(
+                    title = title,
+                    assignee = assignee.ifBlank { null },
+                    dueDate = dueDate?.let { JsonPrimitive(it.toString()) } ?: JsonNull,
+                ),
+            )
+        }.map { dto -> tasks.update { it.orEmpty() + (taskId to dto.toDomain()) } }
 
     override suspend fun refreshForMeeting(meetingId: String): Result<Unit> =
         runApi { api.getMeetingTasks(meetingId) }.map { page ->

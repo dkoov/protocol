@@ -62,6 +62,19 @@ class FakeAuthRepository @Inject constructor() : AuthRepository {
 
     override suspend fun refreshUser(): Result<Unit> = Result.success(Unit)
 
+    override suspend fun updateName(name: String): Result<Unit> {
+        user.update { it?.copy(name = name) }
+        return Result.success(Unit)
+    }
+
+    /** В демо-режиме почта меняется сразу, без кода. */
+    override suspend fun changeEmail(email: String): Result<Boolean> {
+        user.update { it?.copy(email = email) }
+        return Result.success(false)
+    }
+
+    override suspend fun confirmEmailChange(code: String): Result<Unit> = Result.success(Unit)
+
     /** Демо-покупка: минуты сразу на счёте. */
     fun applyPurchase(product: Product) {
         user.update { it?.copy(bonusMinutes = it.bonusMinutes + product.minutes) }

@@ -9,6 +9,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import ru.protokol.app.core.ui.toUiMessage
+import ru.protokol.app.core.ui.UiMessage
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import ru.protokol.app.domain.model.Meeting
 import ru.protokol.app.domain.model.Task
 import ru.protokol.app.domain.repository.AuthRepository
@@ -25,18 +29,27 @@ class TasksViewModel @Inject constructor(
 
     private val filter = MutableStateFlow(TasksFilter.ACTIVE)
 
+    /**
+     * Только что отмеченные задачи: id → «уже прячется». Сначала задача остаётся в списке зачёркнутой
+     * ([LINGER_MS]), потом плавно уходит ([HIDE_MS]) — а не исчезает в момент нажатия.
+     */
+    private val lingering = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    private val editing = MutableStateFlow<Task?>(null)
+    private val error = MutableStateFlow<UiMessage?>(null)
+
     val uiState: StateFlow<TasksUiState> = combine(
         taskRepository.observeTasks(),
         meetingRepository.observeMeetings(),
         authRepository.currentUser,
         filter,
-    ) { tasks, meetings, user, f ->
+        combine(lingering, editing, error) { l, e, err -> Triple(l, e, err) },
+    ) { tasks, meetings, user, f, (linger, edit, err) ->
         val active = tasks.filterNot { it.isDone }
         val userName = user?.name.orEmpty()
         val visible = when (f) {
-            TasksFilter.ACTIVE -> active
-            TasksFilter.MINE -> active.filter { isAssignedTo(it, userName) }
-            TasksFilter.DONE -> tasks.filter { it.isDone }
+            TasksFilter.ACTIVE -> tasks.filter { !it.isDone || it.id in linger }
+            TasksFilter.MINE -> tasks.filter { (!it.isDone || it.id in linger) && isAssignedTo(it, userName) }
+            TasksFilter.DONE -> tasks.filter { it.isDone || it.id in linger }
         }
         TasksUiState(
             filter = f,
@@ -44,15 +57,48 @@ class TasksViewModel @Inject constructor(
             activeCount = active.size,
             hasUserName = userName.isNotBlank(),
             isLoading = false,
+            hidingIds = linger.filterValues { it }.keys,
+            editing = edit,
+            error = err,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TasksUiState())
 
     fun onFilterChange(value: TasksFilter) {
+        lingering.value = emptyMap()
         filter.value = value
     }
 
     fun onTaskCheckedChange(taskId: String, isDone: Boolean) {
-        viewModelScope.launch { taskRepository.setDone(taskId, isDone) }
+        lingering.update { it + (taskId to false) }
+        viewModelScope.launch {
+            launch {
+                delay(LINGER_MS)
+                lingering.update { if (taskId in it) it + (taskId to true) else it }
+                delay(HIDE_MS)
+                lingering.update { it - taskId }
+            }
+            taskRepository.setDone(taskId, isDone).onFailure { lingering.update { it - taskId } }
+        }
+    }
+
+    fun onEditTask(task: Task) {
+        editing.value = task
+    }
+
+    fun onEditDismiss() {
+        editing.value = null
+    }
+
+    fun onEditSave(title: String, assignee: String, dueDate: java.time.LocalDate?) {
+        val task = editing.value ?: return
+        editing.value = null
+        viewModelScope.launch {
+            taskRepository.editTask(task.id, title, assignee, dueDate).onFailure { e -> error.value = e.toUiMessage() }
+        }
+    }
+
+    fun onErrorShown() {
+        error.value = null
     }
 
     /** Новые встречи сверху, внутри встречи задачи по сроку (без срока — в конце). */
@@ -72,6 +118,9 @@ class TasksViewModel @Inject constructor(
     }
 
     companion object {
+        private const val LINGER_MS = 900L
+        private const val HIDE_MS = 350L
+
         /**
          * Ответственного нейросеть пишет так, как его назвали на встрече: «Олег», «Олег С.», «Олег Смирнов».
          * Сравниваем с именем из профиля:

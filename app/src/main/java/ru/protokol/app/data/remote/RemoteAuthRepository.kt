@@ -1,5 +1,8 @@
 package ru.protokol.app.data.remote
 
+import ru.protokol.app.core.network.dto.UpdateMeRequest
+import ru.protokol.app.core.network.dto.ChangeEmailRequest
+import ru.protokol.app.core.network.dto.ConfirmEmailChangeRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
@@ -86,6 +89,18 @@ class RemoteAuthRepository @Inject constructor(
 
     override suspend fun refreshUser(): Result<Unit> =
         runApi { api.getMe() }.map { user.value = it.toDomain() }
+
+    override suspend fun updateName(name: String): Result<Unit> =
+        runApi { api.updateMe(UpdateMeRequest(name)) }.map { user.value = it.toDomain() }
+
+    override suspend fun changeEmail(email: String): Result<Boolean> =
+        runApi { api.changeEmail(ChangeEmailRequest(email)) }.map { r ->
+            user.value = r.user.toDomain()
+            r.verificationRequired
+        }
+
+    override suspend fun confirmEmailChange(code: String): Result<Unit> =
+        runApi { api.confirmEmailChange(ConfirmEmailChangeRequest(code)) }.map { user.value = it.toDomain() }
 
     override suspend fun logout() {
         prefs.refreshToken.first()?.let { token -> runApi { api.logout(RefreshRequest(token)) } }

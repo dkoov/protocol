@@ -109,6 +109,13 @@ class MeetingDetailsViewModel @Inject constructor(
         }
     }
 
+    fun onEditTask(taskId: String, title: String, assignee: String, dueDate: java.time.LocalDate?) {
+        viewModelScope.launch {
+            taskRepository.editTask(taskId, title, assignee, dueDate)
+                .onFailure { e -> local.update { it.copy(message = e.toUiMessage()) } }
+        }
+    }
+
     fun onTaskCheckedChange(taskId: String, isDone: Boolean) {
         viewModelScope.launch { taskRepository.setDone(taskId, isDone) }
     }

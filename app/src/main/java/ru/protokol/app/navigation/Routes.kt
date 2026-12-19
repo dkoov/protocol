@@ -42,6 +42,10 @@ data object ProfileRoute
 @Serializable
 data class SettingsRoute(val section: String)
 
+/** Изменить имя и почту. */
+@Serializable
+data object EditProfileRoute
+
 /** Тарифы и минуты; `paymentId` — платёж, с оплаты которого вернулись по ссылке. */
 @Serializable
 data class BillingRoute(val paymentId: String? = null)
@@ -50,6 +54,7 @@ data class BillingRoute(val paymentId: String? = null)
 @Serializable
 data object OnboardingRoute
 
+/** Запись — отдельный раздел (микрофон в центре меню). Запись начинается только по нажатию на микрофон. */
 @Serializable
 data object RecorderRoute
 

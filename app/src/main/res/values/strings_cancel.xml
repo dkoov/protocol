@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Остановка обработки -->
+    <string name="processing_stop">Остановить обработку</string>
+    <string name="processing_stop_title">Остановить обработку?</string>
+    <string name="processing_stop_text">Встреча будет удалена. Минуты спишутся только за ту часть записи, которую ИИ уже успел распознать, остальные вернутся.</string>
+    <string name="processing_stop_confirm">Остановить</string>
+    <string name="processing_stop_continue">Продолжить</string>
+    <string name="processing_stopped_free">Обработка остановлена. Минуты не списаны</string>
+    <string name="processing_stopped_charged">Обработка остановлена. Списано минут за распознанное: %1$d</string>
+
+    <!-- Подтверждение перед обработкой -->
+    <string name="confirm_processing_title">Начать обработку?</string>
+    <string name="confirm_processing_text">«%1$s», %2$s.\nСпишется минут: %3$d. Пока обработка идёт, её можно остановить.</string>
+    <string name="confirm_processing_start">Начать обработку</string>
+    <string name="confirm_processing_back">Продолжить запись</string>
+</resources>

@@ -61,6 +61,10 @@ data class UpdateMeetingRequest(
     val title: String? = null,
 )
 
+/** Ответ на «Остановить обработку»: сколько минут списано за уже распознанную речь. */
+@Serializable
+data class CancelMeetingResponseDto(val minutesCharged: Int = 0)
+
 @Serializable
 data class MeetingStatusResponseDto(
     val meetingId: String,
@@ -68,6 +72,8 @@ data class MeetingStatusResponseDto(
     val progress: Float,
     val error: String? = null,
     val updatedAt: String? = null,
+    /** Обработка не удалась, минуты за встречу вернули на счёт. */
+    val minutesRefunded: Boolean = false,
 )
 
 @Serializable
