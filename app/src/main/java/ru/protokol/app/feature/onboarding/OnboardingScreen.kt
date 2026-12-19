@@ -28,9 +28,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,12 +39,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import ru.protokol.app.R
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
-import ru.protokol.app.core.designsystem.component.PrimaryButton
+import ru.protokol.app.core.designsystem.ProtokolType
+import ru.protokol.app.core.designsystem.component.ButtonKind
+import ru.protokol.app.core.designsystem.component.PButton
 
 private data class OnboardingPage(
     val icon: ImageVector,
@@ -80,13 +81,13 @@ private fun OnboardingContent(onFinish: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(ProtokolTheme.colors.background)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
             if (!isLast) {
-                TextButton(onClick = onFinish) { Text(stringResource(R.string.onboarding_skip)) }
+                PButton(text = stringResource(R.string.onboarding_skip), onClick = onFinish, kind = ButtonKind.Text, small = true)
             } else {
                 Spacer(Modifier.height(48.dp))
             }
@@ -96,7 +97,7 @@ private fun OnboardingContent(onFinish: () -> Unit) {
         }
         Dots(pagerState)
         Spacer(Modifier.height(24.dp))
-        PrimaryButton(
+        PButton(
             text = stringResource(if (isLast) R.string.onboarding_start else R.string.onboarding_next),
             onClick = {
                 if (isLast) onFinish() else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
@@ -119,22 +120,23 @@ private fun Page(page: OnboardingPage) {
         Box(
             Modifier
                 .size(132.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                .background(ProtokolTheme.colors.accentSoft, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp))
+            Icon(page.icon, contentDescription = null, tint = ProtokolTheme.colors.accent, modifier = Modifier.size(60.dp))
         }
         Spacer(Modifier.height(36.dp))
         Text(
             stringResource(page.title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = ProtokolType.titleS,
+            color = ProtokolTheme.colors.ink,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(page.text),
-            style = MaterialTheme.typography.bodyLarge,
-            color = ProtokolTheme.colors.textSecondary,
+            style = ProtokolType.body.copy(fontSize = 16.sp, lineHeight = 24.sp),
+            color = ProtokolTheme.colors.textMuted,
             textAlign = TextAlign.Center,
         )
     }
@@ -147,7 +149,7 @@ private fun Dots(state: PagerState) {
             val selected = state.currentPage == i
             val width by animateDpAsState(if (selected) 22.dp else 8.dp, label = "dot")
             val color by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.primary else ProtokolTheme.colors.line,
+                if (selected) ProtokolTheme.colors.accent else ProtokolTheme.colors.border,
                 label = "dotColor",
             )
             Box(

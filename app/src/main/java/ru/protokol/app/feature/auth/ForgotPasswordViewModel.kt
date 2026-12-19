@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +20,8 @@ import ru.protokol.app.domain.repository.AuthRepository
 import ru.protokol.app.navigation.ForgotPasswordRoute
 import javax.inject.Inject
 
+private const val RESEND_COOLDOWN_SEC = 60
+
 data class ForgotPasswordUiState(
     val email: String = "",
     val code: String = "",
@@ -26,6 +30,8 @@ data class ForgotPasswordUiState(
     val isLoading: Boolean = false,
     val error: UiMessage? = null,
     val isDone: Boolean = false,
+    /** Сколько секунд ждать до повторной отправки кода; 0 — можно отправить. */
+    val resendInSec: Int = 0,
 )
 
 @HiltViewModel
@@ -38,6 +44,7 @@ class ForgotPasswordViewModel @Inject constructor(
         ForgotPasswordUiState(email = savedStateHandle.toRoute<ForgotPasswordRoute>().email),
     )
     val uiState: StateFlow<ForgotPasswordUiState> = _uiState.asStateFlow()
+    private var countdown: Job? = null
 
     fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, error = null) }
     fun onCodeChange(value: String) =
@@ -62,7 +69,10 @@ class ForgotPasswordViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, error = null) }
             if (!s.codeSent) {
                 authRepository.forgotPassword(email)
-                    .onSuccess { _uiState.update { it.copy(isLoading = false, codeSent = true) } }
+                    .onSuccess {
+                        _uiState.update { it.copy(isLoading = false, codeSent = true) }
+                        startCountdown()
+                    }
                     .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.toUiMessage()) } }
             } else {
                 authRepository.resetPassword(email, s.code, s.newPassword)
@@ -72,5 +82,30 @@ class ForgotPasswordViewModel @Inject constructor(
         }
     }
 
+    /** Код ушёл на другую почту? Вернуться к шагу 1. */
+    fun onEditEmail() {
+        countdown?.cancel()
+        _uiState.update { it.copy(codeSent = false, code = "", newPassword = "", error = null, resendInSec = 0) }
+    }
+
+    fun onResend() {
+        val email = _uiState.value.email.trim()
+        viewModelScope.launch {
+            authRepository.forgotPassword(email)
+                .onSuccess { startCountdown() }
+                .onFailure { e -> _uiState.update { it.copy(error = e.toUiMessage()) } }
+        }
+    }
+
     fun onNavigated() = _uiState.update { it.copy(isDone = false) }
+
+    private fun startCountdown() {
+        countdown?.cancel()
+        countdown = viewModelScope.launch {
+            for (left in RESEND_COOLDOWN_SEC downTo 0) {
+                _uiState.update { it.copy(resendInSec = left) }
+                if (left > 0) delay(1_000)
+            }
+        }
+    }
 }

@@ -13,12 +13,14 @@ import kotlinx.coroutines.launch
 import ru.protokol.app.BuildConfig
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
+import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.domain.repository.AuthRepository
 import javax.inject.Inject
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    prefs: UserPreferencesDataSource,
 ) : ViewModel() {
 
     private data class LocalState(
@@ -30,10 +32,11 @@ class ProfileViewModel @Inject constructor(
 
     private val local = MutableStateFlow(LocalState())
 
-    val uiState: StateFlow<ProfileUiState> = combine(authRepository.currentUser, local) { user, l ->
+    val uiState: StateFlow<ProfileUiState> = combine(authRepository.currentUser, prefs.transcriptionLanguage, local) { user, language, l ->
         ProfileUiState(
             user = user,
             appVersion = BuildConfig.VERSION_NAME,
+            language = language,
             isLoggedOut = l.loggedOut,
             showDeleteConfirm = l.showDeleteConfirm,
             isDeleting = l.isDeleting,
