@@ -29,6 +29,11 @@ data class TasksUiState(
     /** Имя из профиля пустое — фильтр «Мои» работать не может, экран подсказывает, где его указать. */
     val hasUserName: Boolean = true,
     val isLoading: Boolean = true,
+    /** Только что отмеченные задачи, которые сейчас плавно исчезают из списка. */
+    val hidingIds: Set<String> = emptySet(),
+    /** Задача, открытая на редактирование. */
+    val editing: Task? = null,
+    val error: ru.protokol.app.core.ui.UiMessage? = null,
 ) {
     val isEmpty: Boolean get() = groups.isEmpty()
 }

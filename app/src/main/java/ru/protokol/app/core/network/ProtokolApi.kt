@@ -1,5 +1,9 @@
 package ru.protokol.app.core.network
 
+import ru.protokol.app.core.network.dto.UpdateMeRequest
+import ru.protokol.app.core.network.dto.ChangeEmailRequest
+import ru.protokol.app.core.network.dto.ChangeEmailResponseDto
+import ru.protokol.app.core.network.dto.ConfirmEmailChangeRequest
 import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -19,6 +23,7 @@ import ru.protokol.app.core.network.dto.OAuthExchangeRequest
 import ru.protokol.app.core.network.dto.RegisterResponseDto
 import ru.protokol.app.core.network.dto.ResetPasswordRequest
 import ru.protokol.app.core.network.dto.VerifyEmailRequest
+import ru.protokol.app.core.network.dto.CancelMeetingResponseDto
 import ru.protokol.app.core.network.dto.CreateMeetingRequest
 import ru.protokol.app.core.network.dto.CreatePaymentRequest
 import ru.protokol.app.core.network.dto.PaymentDto
@@ -37,6 +42,7 @@ import ru.protokol.app.core.network.dto.TaskDto
 import ru.protokol.app.core.network.dto.TaskInputRequest
 import ru.protokol.app.core.network.dto.TaskListDto
 import ru.protokol.app.core.network.dto.TaskPageDto
+import ru.protokol.app.core.network.dto.TaskEditRequest
 import ru.protokol.app.core.network.dto.TaskPatchRequest
 import ru.protokol.app.core.network.dto.TokenPairDto
 import ru.protokol.app.core.network.dto.TranscriptDto
@@ -91,6 +97,15 @@ interface ProtokolApi {
     @DELETE("users/me")
     suspend fun deleteMe()
 
+    @PATCH("users/me")
+    suspend fun updateMe(@Body body: UpdateMeRequest): UserDto
+
+    @POST("users/me/email")
+    suspend fun changeEmail(@Body body: ChangeEmailRequest): ChangeEmailResponseDto
+
+    @POST("users/me/email/confirm")
+    suspend fun confirmEmailChange(@Body body: ConfirmEmailChangeRequest): UserDto
+
     // ------------------------------------------------------------ billing
 
     @GET("billing/products")
@@ -132,6 +147,10 @@ interface ProtokolApi {
         @Path("meetingId") meetingId: String,
         @Part file: MultipartBody.Part,
     ): MeetingStatusResponseDto
+
+    /** Остановить обработку: встреча удаляется, минуты списываются только за уже распознанное. */
+    @POST("meetings/{meetingId}/cancel")
+    suspend fun cancelProcessing(@Path("meetingId") meetingId: String): CancelMeetingResponseDto
 
     @GET("meetings/{meetingId}/status")
     suspend fun getMeetingStatus(@Path("meetingId") meetingId: String): MeetingStatusResponseDto
@@ -199,6 +218,10 @@ interface ProtokolApi {
 
     @PATCH("tasks/{taskId}")
     suspend fun updateTask(@Path("taskId") taskId: String, @Body body: TaskPatchRequest): TaskDto
+
+    /** Правка задачи из приложения: текст, ответственный и срок (в том числе «без срока»). */
+    @PATCH("tasks/{taskId}")
+    suspend fun editTask(@Path("taskId") taskId: String, @Body body: TaskEditRequest): TaskDto
 
     @DELETE("tasks/{taskId}")
     suspend fun deleteTask(@Path("taskId") taskId: String)

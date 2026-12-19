@@ -23,7 +23,8 @@ import ru.protokol.app.worker.UploadWorker
 import java.io.File
 import javax.inject.Inject
 
-private const val MIN_DURATION_MS = 1_000L
+/** Короче 15 секунд речь не распознать — сервер такую запись не примет. */
+private const val MIN_DURATION_MS = 15_000L
 
 /**
  * Экран записи. Сам звук пишет [ru.protokol.app.service.RecordingService], а название, метки и документы
@@ -114,6 +115,43 @@ class RecorderViewModel @Inject constructor(
 
     fun onFinish(defaultTitle: String) {
         if (_uiState.value.isFinishing) return
+        // Слишком короткая запись: не останавливаем, а спрашиваем — продолжить или удалить.
+        if (_uiState.value.elapsedMs < MIN_DURATION_MS) {
+            _uiState.update { it.copy(showTooShort = true) }
+            return
+        }
+        // Повтор после ошибки сети: запись уже остановлена, обработку уже подтверждали.
+        if (recorder.state.value.result != null) {
+            startProcessing(defaultTitle)
+            return
+        }
+        // Сначала спрашиваем «Начать обработку?»; пока решают, запись на паузе.
+        val rec = recorder.state.value
+        pausedForConfirm = rec.isRecording && !rec.isPaused
+        if (pausedForConfirm) recorder.pause()
+        _uiState.update { it.copy(showConfirm = true) }
+    }
+
+    /** Поставили ли мы запись на паузу ради вопроса — тогда при «Продолжить запись» снимаем паузу. */
+    private var pausedForConfirm = false
+
+    /** «Начать обработку» в диалоге. */
+    fun onConfirmStart(defaultTitle: String) {
+        _uiState.update { it.copy(showConfirm = false) }
+        pausedForConfirm = false
+        startProcessing(defaultTitle)
+    }
+
+    /** «Продолжить запись»: закрываем вопрос, запись идёт дальше. */
+    fun onConfirmDismiss() {
+        _uiState.update { it.copy(showConfirm = false) }
+        if (pausedForConfirm) recorder.resume()
+        pausedForConfirm = false
+    }
+
+    /** Остановить запись → создать встречу на сервере → поставить загрузку файла в очередь. */
+    private fun startProcessing(defaultTitle: String) {
+        if (_uiState.value.isFinishing) return
         _uiState.update { it.copy(isFinishing = true, error = null, canRetry = false) }
         viewModelScope.launch {
             // Уже остановленная запись (встречу не создали — нет сети) отдаётся повторно.
@@ -146,13 +184,24 @@ class RecorderViewModel @Inject constructor(
         }
     }
 
-    /** «Отменить запись» (после подтверждения): запись останавливается, файл и документы удаляются. */
-    fun onCancel(onDone: () -> Unit) {
+    /** «Отменить запись» (после подтверждения): запись останавливается, файл и документы удаляются, экран снова ждёт нажатия на микрофон. */
+    fun onCancel() {
         viewModelScope.launch {
             recorder.cancel()
-            onDone()
+            // Экран остаётся открытым — возвращаем его в начальное состояние «Нажмите на микрофон».
+            _uiState.update {
+                it.copy(elapsedMs = 0, startedAt = null, level = 0f, error = null, canRetry = false, showTooShort = false)
+            }
         }
     }
+
+    fun onTooShortContinue() {
+        _uiState.update { it.copy(showTooShort = false) }
+        val rec = recorder.state.value
+        if (rec.isRecording && rec.isPaused) recorder.resume()
+    }
+
+    fun onTooShortDismiss() = _uiState.update { it.copy(showTooShort = false) }
 
     fun onNavigated() = _uiState.update { it.copy(finishedMeetingId = null) }
 }

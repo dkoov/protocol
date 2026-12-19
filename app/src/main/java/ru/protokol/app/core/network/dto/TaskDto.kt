@@ -49,6 +49,17 @@ data class TaskInputRequest(
  * `explicitNulls = false` в Json не отправит их вовсе.
  */
 @Serializable
+data class TaskEditRequest(
+    val title: String,
+    val assignee: String? = null,
+    /**
+     * «2026-12-09» или JsonNull — срок убран. JsonElement, потому что обычный null клиент не отправляет
+     * (explicitNulls = false), а серверу нужно явное `"dueDate": null`, чтобы стереть срок.
+     */
+    val dueDate: kotlinx.serialization.json.JsonElement,
+)
+
+@Serializable
 data class TaskPatchRequest(
     val title: String? = null,
     val assignee: String? = null,

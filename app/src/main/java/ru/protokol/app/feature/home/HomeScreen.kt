@@ -55,8 +55,26 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import java.time.LocalTime
+import java.time.LocalDateTime
+import ru.protokol.app.domain.model.MeetingStatus
+import ru.protokol.app.domain.model.Meeting
+import ru.protokol.app.core.designsystem.component.approxProgress
+import ru.protokol.app.core.designsystem.component.stageRes
+import ru.protokol.app.core.designsystem.component.TagTone
+import ru.protokol.app.core.designsystem.component.PTag
+import ru.protokol.app.core.designsystem.formatDuration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.CalendarToday
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
+import ru.protokol.app.core.ui.ConfirmProcessingDialog
 import ru.protokol.app.core.designsystem.ProtokolType
 import ru.protokol.app.core.designsystem.component.Avatar
 import ru.protokol.app.core.designsystem.component.ButtonKind
@@ -110,6 +128,16 @@ fun HomeScreen(
         }
     }
 
+    state.pendingImport?.let { pending ->
+        ConfirmProcessingDialog(
+            title = pending.title,
+            durationMs = pending.durationMs,
+            dismissText = stringResource(R.string.action_cancel),
+            onConfirm = viewModel::onImportConfirm,
+            onDismiss = viewModel::onImportDismiss,
+        )
+    }
+
     HomeContent(
         state = state,
         onStartRecording = onStartRecording,
@@ -149,7 +177,7 @@ private fun HomeContent(
             .padding(horizontal = Dimens.ScreenPadding)
             .padding(top = 16.dp, bottom = Dimens.TabBarClearance),
     ) {
-        // Шапка: аватар, дата и приветствие, колокольчик
+        // Шапка: аватар слева, колокольчик справа
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Avatar(
                 name = state.userName.ifBlank { "?" },
@@ -159,27 +187,24 @@ private fun HomeContent(
                     .clip(CircleShape)
                     .clickable(onClick = onProfileClick),
             )
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(todayLabel(), style = ProtokolType.caption.copy(fontSize = 14.sp), color = c.textMuted)
-                val firstName = state.userName.trim().substringBefore(' ')
-                Text(
-                    if (firstName.isBlank()) {
-                        stringResource(R.string.home_hello_anonymous)
-                    } else {
-                        stringResource(R.string.home_hello, firstName)
-                    },
-                    style = ProtokolType.heading,
-                    color = c.ink,
-                    maxLines = 1,
-                )
-            }
+            Spacer(Modifier.weight(1f))
             HeaderIconButton(
                 icon = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.cd_notifications),
                 onClick = onNotificationsClick,
             )
         }
+
+        // «Добрый вечер, Анна» — приветствие по времени суток
+        Spacer(Modifier.height(16.dp))
+        val firstName = state.userName.trim().substringBefore(' ')
+        Text(
+            if (firstName.isBlank()) stringResource(greetingRes()) else stringResource(R.string.home_greeting_named, stringResource(greetingRes()), firstName),
+            style = ProtokolType.title,
+            color = c.ink,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.home_glad_to_see), style = ProtokolType.body, color = c.textMuted)
 
         Spacer(Modifier.height(24.dp))
         if (state.isRecording) {
@@ -192,59 +217,128 @@ private fun HomeContent(
             NewRecordingCard(onStartRecording = onStartRecording)
         }
 
-        // Загрузить готовый файл
-        Spacer(Modifier.height(12.dp))
-        PCard(
-            onClick = if (state.isImporting) null else onUploadFile,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state.isImporting) {
-                    Box(Modifier.size(40.dp).background(c.accentSoft, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(20.dp), color = c.accent, strokeWidth = 2.dp)
-                    }
-                } else {
-                    IconBadge(Icons.Outlined.CloudUpload)
-                }
-                Spacer(Modifier.width(14.dp))
-                Text(
-                    stringResource(if (state.isImporting) R.string.home_importing else R.string.home_upload_audio),
-                    style = ProtokolType.bodyStrong.copy(fontSize = 16.sp),
-                    color = c.ink,
-                )
-            }
-        }
-
-        // Недавние встречи
+        // Последняя встреча
         Spacer(Modifier.height(Dimens.BlockSpacing))
         SectionLabel(
-            text = stringResource(R.string.home_recent_meetings),
+            text = stringResource(R.string.home_last_meeting),
             action = stringResource(R.string.action_all),
             onAction = onAllMeetings,
         )
         Spacer(Modifier.height(12.dp))
-        if (state.recentMeetings.isEmpty()) {
-            Text(
-                stringResource(R.string.home_no_meetings),
-                style = ProtokolType.body,
-                color = c.textMuted,
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Dimens.ItemSpacing)) {
-            state.recentMeetings.forEach { meeting ->
-                MeetingRow(meeting = meeting, onClick = { onMeetingClick(meeting.id) })
+        val last = state.recentMeetings.firstOrNull()
+        if (last == null) {
+            PCard {
+                Text(stringResource(R.string.home_no_meetings), style = ProtokolType.body, color = c.textMuted)
             }
+        } else {
+            LastMeetingCard(last, onClick = { onMeetingClick(last.id) })
+        }
+
+        // Быстрый доступ
+        Spacer(Modifier.height(Dimens.BlockSpacing))
+        SectionLabel(text = stringResource(R.string.home_quick_access))
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            QuickAction(
+                icon = Icons.Outlined.CalendarToday,
+                text = stringResource(R.string.home_my_meetings),
+                onClick = onAllMeetings,
+                modifier = Modifier.weight(1f),
+            )
+            QuickAction(
+                icon = Icons.Outlined.CloudUpload,
+                text = stringResource(if (state.isImporting) R.string.home_importing else R.string.home_upload_audio),
+                onClick = onUploadFile,
+                loading = state.isImporting,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
 
-/** «Воскресенье, 6 декабря». */
+/** Доброе утро (5–11), добрый день (12–17), добрый вечер (18–22), доброй ночи. */
+private fun greetingRes(): Int = when (LocalTime.now().hour) {
+    in 5..11 -> R.string.home_greeting_morning
+    in 12..17 -> R.string.home_greeting_day
+    in 18..22 -> R.string.home_greeting_evening
+    else -> R.string.home_greeting_night
+}
+
+/** Последняя встреча: иконка, название, «Сегодня · 42 мин», тег «Протокол готов» (или ход обработки), стрелка. */
 @Composable
-private fun todayLabel(): String = remember {
-    LocalDate.now()
-        .format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("ru")))
-        .replaceFirstChar { it.titlecase(Locale.forLanguageTag("ru")) }
+private fun LastMeetingCard(meeting: Meeting, onClick: () -> Unit) {
+    val c = ProtokolTheme.colors
+    val processing = meeting.status.isProcessing
+    val failed = meeting.status == MeetingStatus.FAILED
+    PCard(onClick = onClick, contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(
+                icon = if (failed) Icons.Outlined.ErrorOutline else Icons.Outlined.Description,
+                size = 56.dp,
+                tint = if (failed) c.danger else c.accent,
+                background = if (failed) c.dangerSoft else c.accentSoft,
+            )
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(meeting.title, style = ProtokolType.bodyStrong.copy(fontSize = 16.sp), color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${dayLabel(meeting.startedAt)} · ${formatDuration(meeting.durationSec)}",
+                    style = ProtokolType.caption.copy(fontSize = 14.sp),
+                    color = c.textMuted,
+                )
+                Spacer(Modifier.height(8.dp))
+                when {
+                    failed -> PTag(stringResource(R.string.status_failed), tone = TagTone.Danger)
+                    processing -> PTag(
+                        "${stringResource(meeting.status.stageRes())} · ${(meeting.status.approxProgress() * 100).toInt()}%",
+                        tone = TagTone.Accent,
+                    )
+                    else -> PTag(stringResource(R.string.home_protocol_ready), tone = TagTone.Success, icon = Icons.Rounded.Check)
+                }
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = c.textSubtle,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+/** «Сегодня», «Вчера» или «3 декабря». */
+@Composable
+private fun dayLabel(dateTime: LocalDateTime): String {
+    val date = dateTime.toLocalDate()
+    val today = LocalDate.now()
+    return when (date) {
+        today -> stringResource(R.string.day_today)
+        today.minusDays(1) -> stringResource(R.string.day_yesterday)
+        else -> date.format(DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ru")))
+    }
+}
+
+/** Карточка быстрого доступа: иконка и подпись в одну строку. */
+@Composable
+private fun QuickAction(
+    icon: ImageVector,
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    loading: Boolean = false,
+) {
+    val c = ProtokolTheme.colors
+    PCard(modifier = modifier, onClick = if (loading) null else onClick, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+            if (loading) {
+                CircularProgressIndicator(Modifier.size(20.dp), color = c.accent, strokeWidth = 2.dp)
+            } else {
+                Icon(icon, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(text, style = ProtokolType.bodyStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 /** Тёмная карточка «НОВАЯ ЗАПИСЬ · Готовы записать встречу?» с кнопкой «Начать запись». */
@@ -258,8 +352,6 @@ private fun NewRecordingCard(onStartRecording: () -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.home_ready_title), style = ProtokolType.titleS, color = Color.White)
-        Spacer(Modifier.height(10.dp))
-        Text(stringResource(R.string.home_ready_text), style = ProtokolType.body, color = Color.White.copy(alpha = 0.7f))
         Spacer(Modifier.height(20.dp))
         PButton(
             text = stringResource(R.string.home_start_recording),

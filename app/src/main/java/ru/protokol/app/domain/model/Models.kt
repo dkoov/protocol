@@ -101,6 +101,8 @@ data class ProcessingProgress(
     val status: MeetingStatus,
     val progress: Float,
     val error: String? = null,
+    /** Обработка не удалась, минуты за встречу вернули. */
+    val minutesRefunded: Boolean = false,
 )
 
 /** Чем закончилась регистрация. */

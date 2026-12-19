@@ -96,6 +96,9 @@ import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import ru.protokol.app.feature.tasks.TaskEditSheet
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.InkPressed
 import ru.protokol.app.core.designsystem.ProtokolTheme
@@ -132,6 +135,9 @@ import ru.protokol.app.feature.meetings.SearchField
 import ru.protokol.app.feature.tasks.TaskItem
 import java.io.File
 
+/** Открыть правку задачи — задаётся экраном встречи, чтобы не протягивать колбэк через все вкладки. */
+private val LocalTaskEdit = staticCompositionLocalOf<((Task) -> Unit)?> { null }
+
 @Composable
 fun MeetingDetailsScreen(
     onBack: () -> Unit,
@@ -160,6 +166,18 @@ fun MeetingDetailsScreen(
             viewModel.onMessageShown()
         }
     }
+    var editingTask by remember { mutableStateOf<Task?>(null) }
+    editingTask?.let { task ->
+        TaskEditSheet(
+            task = task,
+            onDismiss = { editingTask = null },
+            onSave = { title, assignee, due ->
+                editingTask = null
+                viewModel.onEditTask(task.id, title, assignee, due)
+            },
+        )
+    }
+    CompositionLocalProvider(LocalTaskEdit provides { task -> editingTask = task }) {
     MeetingDetailsContent(
         state = state,
         onBack = onBack,
@@ -176,6 +194,7 @@ fun MeetingDetailsScreen(
             onResummarize = viewModel::onResummarize,
         ),
     )
+    }
 
     if (state.isShareSheetOpen) {
         ShareSheet(
@@ -666,7 +685,7 @@ private fun TasksPreviewCard(
         )
         tasks.take(TASKS_PREVIEW).forEachIndexed { i, task ->
             if (i > 0) RowDivider()
-            TaskItem(task = task, onCheckedChange = { onTaskCheckedChange(task.id, it) })
+            TaskItem(task = task, onCheckedChange = { onTaskCheckedChange(task.id, it) }, onEdit = LocalTaskEdit.current?.let { edit -> { edit(task) } })
         }
     }
 }
@@ -861,7 +880,7 @@ private fun LazyListScope.tasksItems(tasks: List<Task>, onTaskCheckedChange: (St
         PCard(modifier = Modifier.padding(top = 20.dp), contentPadding = PaddingValues(0.dp)) {
             tasks.forEachIndexed { i, task ->
                 if (i > 0) RowDivider()
-                TaskItem(task = task, onCheckedChange = { onTaskCheckedChange(task.id, it) })
+                TaskItem(task = task, onCheckedChange = { onTaskCheckedChange(task.id, it) }, onEdit = LocalTaskEdit.current?.let { edit -> { edit(task) } })
             }
         }
     }

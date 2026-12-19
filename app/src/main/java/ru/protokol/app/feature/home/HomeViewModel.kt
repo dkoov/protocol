@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.protokol.app.R
+import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.core.files.LocalFiles
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
@@ -40,6 +41,9 @@ class HomeViewModel @Inject constructor(
         val isImporting: Boolean = false,
         val error: UiMessage? = null,
         val meetingId: String? = null,
+        /** Файл выбран, ждём «Начать обработку». */
+        val pending: LocalFile? = null,
+        val pendingDurationMs: Long = 0,
     )
 
     private val import = MutableStateFlow(ImportState())
@@ -57,6 +61,7 @@ class HomeViewModel @Inject constructor(
             isImporting = imp.isImporting,
             error = imp.error,
             importedMeetingId = imp.meetingId,
+            pendingImport = imp.pending?.let { PendingImport(titleOf(it), imp.pendingDurationMs) },
             isRecording = rec.isRecording,
             recordingTitle = session.title.trim(),
             recordingElapsedMs = rec.elapsedMs,
@@ -65,7 +70,7 @@ class HomeViewModel @Inject constructor(
 
     /**
      * Готовая запись с телефона (диктофон, Telegram, Zoom): копируем файл к себе, узнаём длительность,
-     * создаём встречу и отдаём файл фоновой загрузке — дальше всё как после записи с микрофона.
+     * и спрашиваем «Начать обработку?». Минуты списываются только после подтверждения.
      */
     fun onAudioPicked(uri: Uri?) {
         if (uri == null || import.value.isImporting) return
@@ -81,8 +86,25 @@ class HomeViewModel @Inject constructor(
                 import.value = ImportState(error = UiMessage.Res(R.string.error_not_audio))
                 return@launch
             }
+            // Короче 15 секунд речь не распознать, сервер такой файл не примет.
+            if (durationMs < 15_000) {
+                File(file.path).delete()
+                import.value = ImportState(error = UiMessage.Res(R.string.error_import_too_short))
+                return@launch
+            }
+            import.value = ImportState(pending = file, pendingDurationMs = durationMs)
+        }
+    }
+
+    /** «Начать обработку»: создаём встречу и отдаём файл фоновой загрузке — дальше всё как после записи. */
+    fun onImportConfirm() {
+        val imp = import.value
+        val file = imp.pending ?: return
+        val durationMs = imp.pendingDurationMs
+        import.value = ImportState(isImporting = true)
+        viewModelScope.launch {
             meetingRepository.createMeeting(
-                title = file.displayName.substringBeforeLast('.').ifBlank { file.displayName }.take(200),
+                title = titleOf(file),
                 startedAt = LocalDateTime.now().minusSeconds(durationMs / 1000),
                 durationSec = (durationMs / 1000).toInt().coerceAtLeast(1),
                 marks = emptyList(),
@@ -96,6 +118,15 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
+    /** Передумали: файл удаляем, встречу не создаём, минуты не списываются. */
+    fun onImportDismiss() {
+        import.value.pending?.let { File(it.path).delete() }
+        import.value = ImportState()
+    }
+
+    private fun titleOf(file: LocalFile): String =
+        file.displayName.substringBeforeLast('.').ifBlank { file.displayName }.take(200)
 
     fun onErrorShown() = import.update { it.copy(error = null) }
 

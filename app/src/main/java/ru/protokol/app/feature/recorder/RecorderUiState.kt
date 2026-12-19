@@ -25,6 +25,13 @@ data class RecorderUiState(
     val documentNames: List<String> = emptyList(),
     /** Не null → встреча создана, пора перейти на экран обработки. */
     val finishedMeetingId: String? = null,
+    /** Нажали «Завершить» раньше 15 секунд — диалог «продолжить или удалить». */
+    val showTooShort: Boolean = false,
+    /** Показать «Начать обработку?» после «Завершить». */
+    val showConfirm: Boolean = false,
 ) {
+    /** Запись ещё не начиналась: экран ждёт нажатия на микрофон. */
+    val isIdle: Boolean get() = !isRecording && elapsedMs == 0L && !isFinishing
+
     val elapsedSec: Long get() = elapsedMs / 1000
 }

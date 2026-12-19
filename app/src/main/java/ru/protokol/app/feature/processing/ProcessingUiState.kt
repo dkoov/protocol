@@ -37,7 +37,11 @@ data class ProcessingUiState(
     val isDone: Boolean = false,
     /** Не null → обработка на сервере упала, показываем причину. */
     val failure: String? = null,
+    /** Сервер вернул минуты за неудачную обработку — показываем «Минуты не списаны». */
+    val minutesRefunded: Boolean = false,
     val isDeleting: Boolean = false,
+    /** Идёт запрос «Остановить обработку». */
+    val isCancelling: Boolean = false,
     /** Встреча удалена — экран пора закрыть. */
     val isDeleted: Boolean = false,
     val error: UiMessage? = null,

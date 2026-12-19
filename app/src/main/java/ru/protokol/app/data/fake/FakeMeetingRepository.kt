@@ -155,6 +155,9 @@ class FakeMeetingRepository @Inject constructor() : MeetingRepository {
         return Result.success(Unit)
     }
 
+    override suspend fun cancelProcessing(meetingId: String): Result<Int> =
+        deleteMeeting(meetingId).map { 0 }
+
     override suspend fun clearLocal() = Unit
 
     private fun setStatus(id: String, status: MeetingStatus) {

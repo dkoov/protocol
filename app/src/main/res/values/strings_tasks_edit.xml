@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_edit_title">Задача</string>
+    <string name="task_edit_text">Что сделать</string>
+    <string name="task_edit_assignee">Ответственный</string>
+    <string name="task_edit_assignee_hint">Не указан</string>
+    <string name="task_edit_due">Срок</string>
+    <string name="task_edit_no_due">Без срока</string>
+    <string name="task_edit_set_due">Поставить</string>
+    <string name="task_edit_change_due">Изменить</string>
+    <string name="task_edit_clear_due">Убрать срок</string>
+    <string name="action_ok">Готово</string>
+</resources>

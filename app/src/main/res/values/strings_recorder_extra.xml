@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recorder_start">Начать запись</string>
+    <string name="recorder_tap_to_start">Нажмите на микрофон, чтобы начать</string>
+    <string name="recorder_too_short_title">Запись слишком короткая</string>
+    <string name="recorder_too_short_text">Чтобы распознать речь, нужно хотя бы 15 секунд. Продолжите запись или удалите её.</string>
+    <string name="recorder_too_short_continue">Продолжить запись</string>
+    <string name="recorder_too_short_delete">Удалить</string>
+    <string name="error_import_too_short">Файл слишком короткий: нужно хотя бы 15 секунд речи</string>
+    <string name="processing_minutes_refunded">Минуты не списаны</string>
+</resources>

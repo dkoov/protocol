@@ -161,7 +161,7 @@ class RemoteMeetingRepository @Inject constructor(
             if (response != null) {
                 val status = response.status.toDomain()
                 dao.updateStatus(id, status.name)
-                emit(ProcessingProgress(status, response.progress, response.error))
+                emit(ProcessingProgress(status, response.progress, response.error, response.minutesRefunded))
                 if (status == MeetingStatus.READY) {
                     loadDetails(id)
                     return@flow
@@ -193,7 +193,7 @@ class RemoteMeetingRepository @Inject constructor(
             val status = response.status.toDomain()
             dao.updateStatus(id, status.name)
             if (status == MeetingStatus.READY) loadDetails(id)
-            ProcessingProgress(status, response.progress, response.error)
+            ProcessingProgress(status, response.progress, response.error, response.minutesRefunded)
         }
 
     override fun observeDocuments(meetingId: String): Flow<List<MeetingDocument>> = channelFlow {
@@ -250,12 +250,23 @@ class RemoteMeetingRepository @Inject constructor(
     }.recoverCatching { e ->
         // Встречи уже нет на сервере — всё равно убираем её с телефона.
         if ((e as? ApiException)?.isNotFound != true) throw e
-    }.onSuccess {
+    }.onSuccess { removeLocal(meetingId) }
+
+    /** Убирает встречу с телефона: запись, строку в базе и кэш. */
+    private suspend fun removeLocal(meetingId: String) {
         dao.getById(meetingId)?.localAudioPath?.let { File(it).delete() }
         dao.delete(meetingId)
         details.update { it - meetingId }
         documents.update { it - meetingId }
     }
+
+    override suspend fun cancelProcessing(meetingId: String): Result<Int> = runApi {
+        api.cancelProcessing(meetingId).minutesCharged
+    }.recoverCatching { e ->
+        // Встречи уже нет на сервере — списывать нечего, просто убираем её с телефона.
+        if ((e as? ApiException)?.isNotFound != true) throw e
+        0
+    }.onSuccess { removeLocal(meetingId) }
 
     override suspend fun clearLocal() {
         details.value = emptyMap()

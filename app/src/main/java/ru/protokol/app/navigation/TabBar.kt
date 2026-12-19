@@ -115,8 +115,19 @@ private fun TabBarContent(
         ) {
             val (left, right) = TopLevelDestination.entries.chunked(2).let { it[0] to it[1] }
             left.forEach { TabItem(it, it == selected) { onSelect(it) } }
-            // Место под микрофон: сам он рисуется поверх и выше.
-            Column(Modifier.width(72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Место под микрофон: сам он рисуется поверх и выше. Подпись под ним тоже открывает «Запись»,
+            // иначе нажатие на неё проходило бы сквозь меню на экран под ним.
+            Column(
+                Modifier
+                    .width(72.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onMicClick,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Spacer(Modifier.height(34.dp))
                 Text(
                     if (rec.isRecording) formatTimer(rec.elapsedMs / 1000).removePrefix("00:") else stringResource(R.string.nav_record),
