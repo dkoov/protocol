@@ -33,5 +33,7 @@ data class RecorderUiState(
     /** Запись ещё не начиналась: экран ждёт нажатия на микрофон. */
     val isIdle: Boolean get() = !isRecording && elapsedMs == 0L && !isFinishing
 
-    val elapsedSec: Long get() = elapsedMs / 1000
+    val isStopped: Boolean get() = !isRecording && elapsedMs > 0
+    val hasRecording: Boolean get() = isRecording || isStopped
+    val canFinish: Boolean get() = hasRecording && !isFinishing
 }

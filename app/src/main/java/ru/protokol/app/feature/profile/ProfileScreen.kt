@@ -2,14 +2,11 @@ package ru.protokol.app.feature.profile
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.Icon
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,11 +25,12 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,26 +45,26 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Calendar
 import ru.protokol.app.R
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.ProtokolType
-import ru.protokol.app.core.designsystem.component.ButtonKind
 import ru.protokol.app.core.designsystem.component.CardTone
 import ru.protokol.app.core.designsystem.component.HeaderIconButton
 import ru.protokol.app.core.designsystem.component.ListRow
-import ru.protokol.app.core.designsystem.component.PButton
 import ru.protokol.app.core.designsystem.component.PCard
 import ru.protokol.app.core.designsystem.component.RowDivider
 import ru.protokol.app.core.designsystem.component.ScreenTitle
 import ru.protokol.app.core.designsystem.component.SectionLabel
+import ru.protokol.app.core.designsystem.initials
 import ru.protokol.app.core.ui.asString
+import ru.protokol.app.core.ui.languageTitle
 import ru.protokol.app.data.fake.FakeData
-import ru.protokol.app.domain.model.TranscriptionLanguage
 import ru.protokol.app.feature.settings.SettingsSection
-import java.util.Calendar
 
 @Composable
 fun ProfileScreen(
@@ -281,17 +279,6 @@ private fun ProfileContent(
         )
     }
 }
-
-private fun languageTitle(language: TranscriptionLanguage): Int = when (language) {
-    TranscriptionLanguage.RU -> R.string.language_ru
-    TranscriptionLanguage.EN -> R.string.language_en
-    TranscriptionLanguage.AUTO -> R.string.language_auto
-}
-
-/** Инициалы для аватара: первые буквы первых двух слов имени. */
-private fun initials(name: String): String =
-    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
-        .joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
 
 @Preview(showBackground = true, heightDp = 980)
 @Composable

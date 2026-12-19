@@ -3,29 +3,33 @@ package ru.protokol.app.data.remote
 import android.content.Context
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import ru.protokol.app.core.database.MeetingDao
-import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.core.database.MeetingEntity
 import ru.protokol.app.core.database.ProtokolDatabase
+import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.core.network.ApiException
 import ru.protokol.app.core.network.ProtokolApi
 import ru.protokol.app.core.network.dto.CreateMeetingRequest
-import ru.protokol.app.core.network.dto.MeetingCardDto
 import ru.protokol.app.core.network.dto.RenameSpeakerRequest
 import ru.protokol.app.core.network.dto.UpdateMeetingRequest
 import ru.protokol.app.core.network.mapper.parseLocalDateTime
@@ -40,11 +44,6 @@ import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.model.ProcessingProgress
 import ru.protokol.app.domain.model.Segment
 import ru.protokol.app.domain.repository.MeetingRepository
-import java.io.File
-import java.time.LocalDateTime
-import java.time.ZoneId
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private const val PAGE_SIZE = 200
 private const val TRANSCRIPT_PAGE_SIZE = 1000
@@ -86,13 +85,10 @@ class RemoteMeetingRepository @Inject constructor(
     }
 
     override suspend fun refreshMeetings(): Result<Unit> = runApi {
-        val cards = mutableListOf<MeetingCardDto>()
-        var cursor: String? = null
-        do {
+        val cards = loadAllPages { cursor ->
             val page = api.getMeetings(cursor = cursor, limit = PAGE_SIZE)
-            cards += page.items
-            cursor = page.nextCursor
-        } while (cursor != null)
+            Page(page.items, page.nextCursor)
+        }
 
         db.withTransaction {
             // Путь к ещё не загруженному файлу знает только телефон — сохраняем его при обновлении.
@@ -142,7 +138,7 @@ class RemoteMeetingRepository @Inject constructor(
         val part = MultipartBody.Part.createFormData(
             name = "file",
             filename = file.name,
-            body = file.asRequestBody(mimeTypeOf(file).toMediaType()),
+            body = file.asRequestBody(audioMimeType(file).toMediaType()),
         )
         val result = runApi { api.uploadAudio(id, part) }
         val uploaded = result.isSuccess ||
@@ -286,53 +282,9 @@ class RemoteMeetingRepository @Inject constructor(
         }
     }
 
-    private suspend fun loadTranscript(id: String): List<Segment> {
-        val segments = mutableListOf<Segment>()
-        var cursor: String? = null
-        do {
+    private suspend fun loadTranscript(id: String): List<Segment> =
+        loadAllPages { cursor ->
             val page = api.getTranscript(id, cursor = cursor, limit = TRANSCRIPT_PAGE_SIZE)
-            segments += page.items.map { it.toDomain() }
-            cursor = page.nextCursor
-        } while (cursor != null)
-        return segments
-    }
-}
-
-private fun MeetingCardDto.toEntity(localAudioPath: String?) = MeetingEntity(
-    id = id,
-    title = title,
-    startedAtEpochMs = parseLocalDateTime(startedAt).toEpochMs(),
-    durationSec = durationSec,
-    status = status.toDomain().name,
-    localAudioPath = localAudioPath,
-)
-
-private fun MeetingEntity.toDomain() = Meeting(
-    id = id,
-    title = title,
-    startedAt = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(startedAtEpochMs), ZoneId.systemDefault()),
-    durationSec = durationSec,
-    status = MeetingStatus.valueOf(status),
-)
-
-private fun LocalDateTime.toEpochMs(): Long = atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-
-/** Сервер определяет формат по расширению или типу; системный тип у Word-файлов бывает пустым. */
-private fun documentMimeType(file: LocalFile): String = when (file.displayName.substringAfterLast('.').lowercase()) {
-    "pdf" -> "application/pdf"
-    "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    "txt" -> "text/plain"
-    "md" -> "text/markdown"
-    else -> file.mimeType
-}
-
-private fun mimeTypeOf(file: File): String = when (file.extension.lowercase()) {
-    "ogg", "oga", "opus" -> "audio/ogg"
-    "wav" -> "audio/wav"
-    "mp3" -> "audio/mpeg"
-    "flac" -> "audio/flac"
-    "aac" -> "audio/aac"
-    "webm" -> "audio/webm"
-    "m4a", "mp4" -> "audio/mp4"
-    else -> "application/octet-stream" // сервер определит формат по расширению имени
+            Page(page.items.map { it.toDomain() }, page.nextCursor)
+        }
 }

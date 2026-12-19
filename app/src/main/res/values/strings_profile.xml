@@ -3,7 +3,6 @@
     <!-- Профиль -->
     <string name="profile_minutes_in_month">Минуты в %1$s</string>
     <string name="profile_free_plan">бесплатный тариф</string>
-    <string name="profile_minutes_left">из %1$d минут</string>
     <string name="profile_minutes_rest">Остаток</string>
     <string name="profile_minutes_ratio">%1$d/%2$d</string>
     <string name="profile_minutes_unit">мин</string>
