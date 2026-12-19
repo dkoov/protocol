@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import ru.protokol.app.core.network.ProtokolApi
 import ru.protokol.app.core.network.dto.TaskEditRequest
@@ -56,14 +55,7 @@ class RemoteTaskRepository @Inject constructor(
 
     override suspend fun editTask(taskId: String, title: String, assignee: String, dueDate: LocalDate?): Result<Unit> =
         runApi {
-            api.editTask(
-                taskId,
-                TaskEditRequest(
-                    title = title,
-                    assignee = assignee.ifBlank { null },
-                    dueDate = dueDate?.let { JsonPrimitive(it.toString()) } ?: JsonNull,
-                ),
-            )
+            api.editTask(taskId, taskEditRequest(title, assignee, dueDate))
         }.map { dto -> cacheTask(taskId, dto.toDomain()) }
 
     override suspend fun refreshForMeeting(meetingId: String): Result<Unit> =
@@ -105,3 +97,10 @@ class RemoteTaskRepository @Inject constructor(
     private fun Collection<Task>.sorted(): List<Task> =
         sortedWith(compareBy<Task, LocalDate?>(nullsLast()) { it.dueDate }.thenBy { it.title })
 }
+
+internal fun taskEditRequest(title: String, assignee: String, dueDate: LocalDate?) =
+    TaskEditRequest(
+        title = title,
+        assignee = JsonPrimitive(assignee.ifBlank { null }),
+        dueDate = JsonPrimitive(dueDate?.toString()),
+    )
