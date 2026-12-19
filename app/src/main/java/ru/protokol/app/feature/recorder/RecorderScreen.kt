@@ -1,61 +1,60 @@
 package ru.protokol.app.feature.recorder
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.rounded.RecordVoiceOver
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import android.Manifest
-import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.rounded.AttachFile
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import ru.protokol.app.core.ui.asString
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -70,7 +69,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
-import ru.protokol.app.core.designsystem.formatTimer
+import ru.protokol.app.core.designsystem.ProtokolType
+import ru.protokol.app.core.designsystem.component.ButtonKind
+import ru.protokol.app.core.designsystem.component.CardTone
+import ru.protokol.app.core.designsystem.component.HeaderIconButton
+import ru.protokol.app.core.designsystem.component.MicButton
+import ru.protokol.app.core.designsystem.component.PButton
+import ru.protokol.app.core.designsystem.component.PCard
+import ru.protokol.app.core.designsystem.component.PTag
+import ru.protokol.app.core.designsystem.formatMeetingDate
+import ru.protokol.app.core.designsystem.formatTimecode
+import ru.protokol.app.core.ui.asString
+import ru.protokol.app.domain.model.TranscriptionLanguage
+import java.time.LocalDateTime
 
 @Composable
 fun RecorderScreen(
@@ -89,6 +100,7 @@ fun RecorderScreen(
     }
 
     // Микрофон обязателен; уведомления нужны, чтобы видеть запись в шторке (Android 13+).
+    // Если запись уже идёт (вернулись на экран), ViewModel новую не начнёт.
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { result -> viewModel.onPermissionResult(result[Manifest.permission.RECORD_AUDIO] == true) }
@@ -104,13 +116,34 @@ fun RecorderScreen(
         viewModel.onDocumentPicked(uri)
     }
 
+    var confirmCancel by rememberSaveable { mutableStateOf(false) }
+    if (confirmCancel) {
+        AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            title = { Text(stringResource(R.string.recorder_cancel_title)) },
+            text = { Text(stringResource(R.string.recorder_cancel_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmCancel = false
+                    viewModel.onCancel(onClose)
+                }) {
+                    Text(stringResource(R.string.recorder_cancel), color = ProtokolTheme.colors.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmCancel = false }) {
+                    Text(stringResource(R.string.recorder_cancel_keep))
+                }
+            },
+        )
+    }
+
     RecorderContent(
         state = state,
         onAttachDocument = { pickDocument.launch("*/*") },
-        onClose = {
-            viewModel.onCancel()
-            onClose()
-        },
+        // Крестик только закрывает экран: запись продолжается и видна на главной.
+        onClose = onClose,
+        onCancelRecording = { confirmCancel = true },
         onTitleChange = viewModel::onTitleChange,
         onMark = viewModel::onMark,
         onFinish = { viewModel.onFinish(defaultTitle) },
@@ -118,151 +151,251 @@ fun RecorderScreen(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecorderContent(
     state: RecorderUiState,
     onAttachDocument: () -> Unit,
     onClose: () -> Unit,
+    onCancelRecording: () -> Unit,
     onTitleChange: (String) -> Unit,
     onMark: () -> Unit,
     onFinish: () -> Unit,
     onTogglePause: () -> Unit,
 ) {
-    val recording = ProtokolTheme.colors.recording
+    val c = ProtokolTheme.colors
+    // Запись остановлена (например, «Завершить» без сети) — честно пишем, что она сохранена.
+    val isStopped = !state.isRecording && state.elapsedMs > 0
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .statusBarsPadding(),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            IconButton(onClick = onClose) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
-            }
-        }
-
-        // Название встречи (редактируемое)
-        BasicTextField(
-            value = state.title,
-            onValueChange = onTitleChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleLarge.copy(
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            modifier = Modifier
+        // Шапка: × слева, «НОВАЯ ЗАПИСЬ» по центру
+        Box(
+            Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.ScreenPadding, vertical = 8.dp),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.Center) {
-                    if (state.title.isEmpty()) {
-                        Text(
-                            stringResource(R.string.recorder_title_hint),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = ProtokolTheme.colors.textSecondary,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    inner()
-                }
-            },
-        )
-
-        // Подсказка в первые полторы минуты: если участники назовут себя, нейросеть подпишет их по именам.
-        var introHidden by rememberSaveable { mutableStateOf(false) }
-        if (!introHidden && state.elapsedMs < INTRO_HINT_MS) {
-            IntroHint(
-                onClose = { introHidden = true },
-                modifier = Modifier.padding(horizontal = Dimens.ScreenPadding, vertical = 8.dp),
-            )
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        // Запись остановлена (например, «Завершить» без сети) — не мигаем и честно пишем, что она сохранена.
-        RecordingIndicator(isPaused = state.isPaused, isStopped = !state.isRecording && state.elapsedMs > 0)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = formatTimer(state.elapsedSec),
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        if (state.marks.isNotEmpty()) {
-            Text(
-                stringResource(R.string.recorder_marks_count, state.marks.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = ProtokolTheme.colors.textSecondary,
-            )
-        }
-        TextButton(onClick = onAttachDocument, enabled = !state.isFinishing) {
-            Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                if (state.documentNames.isEmpty()) {
-                    stringResource(R.string.recorder_add_document)
-                } else {
-                    stringResource(R.string.recorder_documents, state.documentNames.size)
-                },
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-        Spacer(Modifier.height(32.dp))
-        Waveform(
-            amplitudes = state.amplitudes,
-            color = if (state.isPaused) ProtokolTheme.colors.line else MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(96.dp)
-                .padding(horizontal = Dimens.ScreenPadding),
-        )
-        state.error?.let {
-            Text(
-                it.asString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
-            )
-        }
-
-        Spacer(Modifier.weight(1.3f))
-
-        // Управление: Метка / Завершить / Пауза
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp, vertical = 28.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, top = 16.dp),
         ) {
-            ControlButton(
-                icon = Icons.Rounded.Flag,
-                label = stringResource(R.string.recorder_mark),
-                onClick = onMark,
-                enabled = !state.isPaused,
+            HeaderIconButton(
+                icon = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.action_close),
+                onClick = onClose,
+                modifier = Modifier.align(Alignment.CenterStart),
             )
-            ControlButton(
-                icon = Icons.Rounded.Stop,
-                label = stringResource(R.string.recorder_finish),
-                onClick = onFinish,
-                size = 80.dp,
-                containerColor = recording,
-                contentColor = Color.White,
-                enabled = !state.isFinishing,
+            Text(
+                stringResource(R.string.recorder_header).uppercase(),
+                style = ProtokolType.label,
+                color = c.textMuted,
+                modifier = Modifier.align(Alignment.Center),
             )
-            ControlButton(
-                icon = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                label = stringResource(if (state.isPaused) R.string.recorder_resume else R.string.recorder_pause),
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = Dimens.TabBarClearance),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(16.dp))
+            // Название встречи (редактируемое)
+            BasicTextField(
+                value = state.title,
+                onValueChange = onTitleChange,
+                singleLine = true,
+                textStyle = ProtokolType.titleS.copy(color = c.ink, textAlign = TextAlign.Center),
+                cursorBrush = SolidColor(c.ink),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.ScreenPadding),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.Center) {
+                        if (state.title.isEmpty()) {
+                            Text(
+                                stringResource(R.string.recorder_title_hint),
+                                style = ProtokolType.titleS,
+                                color = c.textSubtle,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(
+                    R.string.recorder_subtitle,
+                    formatMeetingDate(state.startedAt ?: LocalDateTime.now()),
+                    stringResource(state.language.recorderLabel()),
+                ),
+                style = ProtokolType.caption,
+                color = c.textMuted,
+            )
+
+            // Подсказка в первые полторы минуты: если участники назовут себя, нейросеть подпишет их по именам.
+            var introHidden by rememberSaveable { mutableStateOf(false) }
+            if (!introHidden && !isStopped && state.elapsedMs < INTRO_HINT_MS) {
+                IntroHint(
+                    onClose = { introHidden = true },
+                    modifier = Modifier.padding(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, top = 16.dp),
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+            MicHalo(
+                level = state.level,
+                active = state.isRecording && !state.isPaused,
                 onClick = onTogglePause,
             )
+
+            Spacer(Modifier.height(20.dp))
+            Text(formatTimecode(state.elapsedMs), style = ProtokolType.display, color = c.ink)
+            RecordingIndicator(isPaused = state.isPaused, isStopped = isStopped)
+
+            // Управление: Метка / Завершить / Пауза
+            Spacer(Modifier.height(24.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 40.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                ControlButton(
+                    icon = Icons.Outlined.Flag,
+                    label = stringResource(R.string.recorder_mark),
+                    onClick = onMark,
+                    enabled = state.isRecording && !state.isPaused,
+                )
+                ControlButton(
+                    icon = Icons.Rounded.Stop,
+                    label = stringResource(R.string.recorder_finish),
+                    onClick = onFinish,
+                    size = 72.dp,
+                    dark = true,
+                    enabled = !state.isFinishing && (state.isRecording || isStopped),
+                )
+                ControlButton(
+                    icon = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                    label = stringResource(if (state.isPaused) R.string.recorder_resume else R.string.recorder_pause),
+                    onClick = onTogglePause,
+                    enabled = state.isRecording,
+                )
+            }
+
+            // Метки: «⚑ 03:40 · Метка»
+            if (state.marks.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.marks.forEach { mark ->
+                        PTag(
+                            text = stringResource(R.string.recorder_mark_tag, formatTimecode(mark)),
+                            icon = Icons.Outlined.Flag,
+                        )
+                    }
+                }
+            }
+
+            state.error?.let {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    it.asString(),
+                    style = ProtokolType.captionStrong,
+                    color = c.danger,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                )
+                if (state.canRetry) {
+                    Spacer(Modifier.height(8.dp))
+                    PButton(
+                        text = stringResource(R.string.action_retry),
+                        onClick = onFinish,
+                        kind = ButtonKind.Accent,
+                        small = true,
+                        loading = state.isFinishing,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            if (state.isRecording) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = c.textMuted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.recorder_screen_off), style = ProtokolType.caption.copy(fontSize = ProtokolType.body.fontSize), color = c.textMuted)
+                }
+            }
+
+            // Документ к встрече и отмена записи
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PButton(
+                    text = if (state.documentNames.isEmpty()) {
+                        stringResource(R.string.recorder_add_document)
+                    } else {
+                        stringResource(R.string.recorder_documents, state.documentNames.size)
+                    },
+                    onClick = onAttachDocument,
+                    kind = ButtonKind.Text,
+                    icon = Icons.Outlined.AttachFile,
+                    small = true,
+                    enabled = !state.isFinishing,
+                )
+                if (state.isRecording || isStopped) {
+                    PButton(
+                        text = stringResource(R.string.recorder_cancel),
+                        onClick = onCancelRecording,
+                        kind = ButtonKind.Text,
+                        small = true,
+                        enabled = !state.isFinishing,
+                    )
+                }
+            }
         }
     }
 }
 
+private fun TranscriptionLanguage.recorderLabel(): Int = when (this) {
+    TranscriptionLanguage.RU -> R.string.recorder_language_ru
+    TranscriptionLanguage.EN -> R.string.recorder_language_en
+    TranscriptionLanguage.AUTO -> R.string.recorder_language_auto
+}
+
+/** Красный микрофон 120 на розовом круге 220; круг «дышит» в такт громкости. Тап — пауза/продолжить. */
 @Composable
-private fun RecordingIndicator(isPaused: Boolean, isStopped: Boolean = false) {
+private fun MicHalo(level: Float, active: Boolean, onClick: () -> Unit) {
+    val scale by animateFloatAsState(
+        targetValue = if (active) 0.9f + 0.1f * level.coerceIn(0f, 1f) else 0.9f,
+        animationSpec = tween(120),
+        label = "halo",
+    )
+    Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(220.dp)
+                .scale(scale)
+                .background(ProtokolTheme.colors.dangerSoft, CircleShape),
+        )
+        MicButton(
+            onClick = onClick,
+            size = 120.dp,
+            recording = true,
+            contentDescription = stringResource(R.string.recorder_pause),
+        )
+    }
+}
+
+@Composable
+private fun RecordingIndicator(isPaused: Boolean, isStopped: Boolean) {
+    val c = ProtokolTheme.colors
     val still = isPaused || isStopped
     val transition = rememberInfiniteTransition(label = "blink")
     val blink by transition.animateFloat(
@@ -271,15 +404,13 @@ private fun RecordingIndicator(isPaused: Boolean, isStopped: Boolean = false) {
         animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
         label = "blink",
     )
+    val color = if (still) c.textMuted else c.danger
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
                 .size(8.dp)
                 .alpha(if (still) 1f else blink)
-                .background(
-                    if (still) ProtokolTheme.colors.textSecondary else ProtokolTheme.colors.recording,
-                    CircleShape,
-                ),
+                .background(color, CircleShape),
         )
         Spacer(Modifier.width(8.dp))
         Text(
@@ -290,109 +421,95 @@ private fun RecordingIndicator(isPaused: Boolean, isStopped: Boolean = false) {
                     else -> R.string.recorder_recording
                 },
             ),
-            style = MaterialTheme.typography.labelLarge,
-            color = ProtokolTheme.colors.textSecondary,
+            style = ProtokolType.bodyStrong,
+            color = color,
         )
     }
 }
 
-/** Столбики амплитуды, симметричные относительно центра. */
-@Composable
-private fun Waveform(amplitudes: List<Float>, color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        if (amplitudes.isEmpty()) return@Canvas
-        val gap = 3.dp.toPx()
-        val barWidth = ((size.width - gap * (amplitudes.size - 1)) / amplitudes.size).coerceAtLeast(1f)
-        val centerY = size.height / 2
-        amplitudes.forEachIndexed { i, amp ->
-            val h = (size.height * amp).coerceAtLeast(barWidth)
-            drawRoundRect(
-                color = color.copy(alpha = 0.35f + 0.65f * (i + 1) / amplitudes.size),
-                topLeft = Offset(i * (barWidth + gap), centerY - h / 2),
-                size = Size(barWidth, h),
-                cornerRadius = CornerRadius(barWidth / 2),
-            )
-        }
-    }
-}
-
+/** Круглая кнопка управления: белая с рамкой (56) или чёрная (72, «Завершить»), подпись снизу. */
 @Composable
 private fun ControlButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
-    size: Dp = 60.dp,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    size: Dp = 56.dp,
+    dark: Boolean = false,
     enabled: Boolean = true,
 ) {
-    val border = if (containerColor == MaterialTheme.colorScheme.surface) BorderStroke(1.dp, ProtokolTheme.colors.line) else null
+    val c = ProtokolTheme.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
                 .size(size)
                 .alpha(if (enabled) 1f else 0.5f)
                 .clip(CircleShape)
-                .background(containerColor)
-                .then(if (border != null) Modifier.border(border, CircleShape) else Modifier)
+                .background(if (dark) c.ink else c.surface, CircleShape)
+                .then(if (dark) Modifier else Modifier.border(1.dp, c.border, CircleShape))
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = label, tint = contentColor, modifier = Modifier.size(size * 0.42f))
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (dark) Color.White else c.ink,
+                modifier = Modifier.size(if (dark) 32.dp else 26.dp),
+            )
         }
         Spacer(Modifier.height(8.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = ProtokolTheme.colors.textSecondary)
+        Text(label, style = ProtokolType.body, color = c.ink)
     }
 }
 
-@Preview(showBackground = true, heightDp = 800)
+private const val INTRO_HINT_MS = 90_000L
+
+/** «Пусть каждый представится» — так расшифровка и задачи сразу получат имена, а не «Спикер 1». */
+@Composable
+private fun IntroHint(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val c = ProtokolTheme.colors
+    PCard(modifier = modifier, tone = CardTone.AccentSoft, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Icon(
+                Icons.Outlined.RecordVoiceOver,
+                contentDescription = null,
+                tint = c.accent,
+                modifier = Modifier.padding(top = 1.dp).size(22.dp),
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp),
+            ) {
+                Text(stringResource(R.string.recorder_intro_title), style = ProtokolType.bodyStrong, color = c.ink)
+                Text(stringResource(R.string.recorder_intro_text), style = ProtokolType.caption, color = c.textMuted)
+            }
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.action_close),
+                tint = c.textMuted,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onClose)
+                    .padding(6.dp)
+                    .size(18.dp),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun RecorderPreview() {
     ProtokolTheme {
         RecorderContent(
             state = RecorderUiState(
                 title = "Планёрка отдела продаж",
-                elapsedMs = 754_000,
-                marks = listOf(1000, 2000),
-                amplitudes = List(48) { ((it * 37) % 100) / 100f },
+                elapsedMs = 767_000,
+                isRecording = true,
+                marks = listOf(220_000, 492_000),
+                level = 0.6f,
             ),
-            onAttachDocument = {}, onClose = {}, onTitleChange = {}, onMark = {}, onFinish = {}, onTogglePause = {},
+            onAttachDocument = {}, onClose = {}, onCancelRecording = {}, onTitleChange = {}, onMark = {}, onFinish = {}, onTogglePause = {},
         )
-    }
-}
-
-private const val INTRO_HINT_MS = 90_000L
-
-/** «Попросите каждого представиться» — так расшифровка и задачи сразу получат имена, а не «Спикер 1». */
-@Composable
-private fun IntroHint(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(ProtokolTheme.colors.surfaceSoft, MaterialTheme.shapes.medium)
-            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            Icons.Rounded.RecordVoiceOver,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp),
-        )
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = 12.dp),
-        ) {
-            Text(stringResource(R.string.recorder_intro_title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(R.string.recorder_intro_text),
-                style = MaterialTheme.typography.bodySmall,
-                color = ProtokolTheme.colors.textSecondary,
-            )
-        }
-        IconButton(onClick = onClose) {
-            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), modifier = Modifier.size(18.dp))
-        }
     }
 }

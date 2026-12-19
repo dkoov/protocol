@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Главная -->
+    <string name="home_hello">Привет, %1$s</string>
+    <string name="home_hello_anonymous">Привет!</string>
+    <string name="cd_notifications">Настройки уведомлений</string>
+    <string name="home_new_recording_label">Новая запись</string>
+    <string name="home_ready_title">Готовы записать встречу?</string>
+    <string name="home_ready_text">Разделим речь по голосам и соберём итоги и задачи</string>
+    <string name="home_upload_audio">Загрузить аудио</string>
+    <string name="home_recording_now">Идёт запись</string>
+    <string name="home_recording_open_hint">Нажмите, чтобы открыть запись и поставить метку</string>
+
+    <!-- Запись -->
+    <string name="recorder_header">Новая запись</string>
+    <string name="recorder_subtitle">%1$s · %2$s</string>
+    <string name="recorder_language_ru">русский язык</string>
+    <string name="recorder_language_en">английский язык</string>
+    <string name="recorder_language_auto">язык определяется сам</string>
+    <string name="recorder_mark_tag">%1$s · Метка</string>
+    <string name="recorder_screen_off">Запись идёт, даже если экран выключен</string>
+    <string name="recorder_cancel">Отменить запись</string>
+    <string name="recorder_cancel_title">Отменить запись?</string>
+    <string name="recorder_cancel_text">Запись и выбранные документы удалятся, встреча не будет создана.</string>
+    <string name="recorder_cancel_keep">Продолжить</string>
+
+    <!-- Обработка -->
+    <string name="processing_header">Обработка</string>
+    <string name="processing_preparing">Готовим протокол</string>
+    <string name="processing_eta">%1$s · обычно 2–3 минуты</string>
+    <string name="processing_eta_short">Обычно 2–3 минуты</string>
+    <string name="stage_summary_tasks">Итоги и задачи</string>
+    <string name="stage_in_progress">В процессе</string>
+    <string name="stage_waiting">Ожидает</string>
+    <string name="stage_done">Готово</string>
+    <string name="processing_can_close_bold">Можно закрыть приложение.</string>
+    <string name="processing_can_close_text">Пришлём уведомление, когда протокол будет готов</string>
+
+    <!-- Ошибка распознавания -->
+    <string name="failed_title">Не удалось распознать речь</string>
+    <string name="failed_subtitle">Запись «%1$s» · %2$s</string>
+    <string name="failed_reasons">Что могло пойти не так</string>
+    <string name="failed_short_title">Запись слишком короткая</string>
+    <string name="failed_short_text">Нужно хотя бы 10–15 секунд речи</string>
+    <string name="failed_quiet_title">Речь не слышно</string>
+    <string name="failed_quiet_text">Микрофон закрыт или телефон далеко</string>
+    <string name="failed_noise_title">Шум или музыка</string>
+    <string name="failed_noise_text">Голоса тонут в фоне</string>
+    <string name="failed_record_again">Записать заново</string>
+    <string name="failed_delete">Удалить запись</string>
+</resources>

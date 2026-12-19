@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строки экранов «Встречи», «Встреча» и «Задачи» (дизайн по макету Figma). -->
+<resources>
+    <!-- Встречи -->
+    <string name="meetings_empty_none_title">Встреч пока нет</string>
+    <string name="meetings_empty_none_text">Запишите первую встречу — она появится здесь</string>
+    <string name="meetings_empty_found_text">Попробуйте изменить запрос или фильтр</string>
+    <string name="meetings_cd_clear_search">Очистить поиск</string>
+
+    <!-- Встреча -->
+    <plurals name="meetings_participants_count">
+        <item quantity="one">%1$d участник</item>
+        <item quantity="few">%1$d участника</item>
+        <item quantity="many">%1$d участников</item>
+        <item quantity="other">%1$d участника</item>
+    </plurals>
+    <string name="meetings_speakers_two">%1$s и %2$s</string>
+    <string name="meetings_speakers_more">%1$s, %2$s и ещё %3$d</string>
+    <string name="meetings_brief">Кратко</string>
+    <string name="meetings_cd_copy_summary">Скопировать резюме</string>
+    <string name="meetings_summary_copied">Резюме скопировано</string>
+    <string name="meetings_cd_more">Ещё</string>
+    <string name="meetings_menu_rename">Переименовать</string>
+    <string name="meetings_menu_delete">Удалить встречу</string>
+    <string name="meetings_tasks_all">Все %1$d</string>
+    <string name="meetings_cd_search_transcript">Поиск по расшифровке</string>
+    <string name="meetings_transcript_search_hint">Поиск по расшифровке</string>
+    <string name="meetings_transcript_nothing">Ничего не найдено</string>
+    <string name="meetings_transcript_empty">Расшифровки нет</string>
+    <string name="meetings_speaker_name_tag">Имя?</string>
+</resources>

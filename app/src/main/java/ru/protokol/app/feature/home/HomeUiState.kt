@@ -11,4 +11,8 @@ data class HomeUiState(
     val error: UiMessage? = null,
     /** Не null → встреча из файла создана, пора на экран обработки. */
     val importedMeetingId: String? = null,
+    /** Идёт запись с микрофона — вместо «Готовы записать встречу?» карточка с таймером. */
+    val isRecording: Boolean = false,
+    val recordingTitle: String = "",
+    val recordingElapsedMs: Long = 0,
 )
