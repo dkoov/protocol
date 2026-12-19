@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Профиль -->
+    <string name="profile_minutes_in_month">Минуты в %1$s</string>
+    <string name="profile_free_plan">бесплатный тариф</string>
+    <string name="profile_minutes_left">из %1$d минут</string>
+    <string name="profile_limit_reset">Лимит обновится 1-го числа следующего месяца</string>
+    <string name="profile_buy_minutes">Купить минуты</string>
+    <string name="profile_notifications_sub">когда протокол готов</string>
+    <string name="profile_privacy_sub">данные, пароль, документы</string>
+    <string-array name="months_prepositional">
+        <item>январе</item>
+        <item>феврале</item>
+        <item>марте</item>
+        <item>апреле</item>
+        <item>мае</item>
+        <item>июне</item>
+        <item>июле</item>
+        <item>августе</item>
+        <item>сентябре</item>
+        <item>октябре</item>
+        <item>ноябре</item>
+        <item>декабре</item>
+    </string-array>
+    <string name="billing_of_limit">из %1$d мин</string>
+    <!-- Настройки и помощь -->
+    <string name="settings_privacy_note">После смены пароля остальные устройства выйдут из аккаунта.</string>
+    <string name="settings_password_sub">код придёт на %1$s</string>
+    <string name="help_tour_title">Как пользоваться приложением</string>
+    <string name="help_tour_sub">Короткий тур за 1 минуту</string>
+    <string name="help_faq_header">Частые вопросы</string>
+</resources>

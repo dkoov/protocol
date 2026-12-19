@@ -1,36 +1,46 @@
 package ru.protokol.app.feature.auth
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
+import ru.protokol.app.core.designsystem.ProtokolTheme
+import ru.protokol.app.core.designsystem.ProtokolType
+import ru.protokol.app.core.designsystem.component.AppIcon
+import ru.protokol.app.core.designsystem.component.HeaderIconButton
+import ru.protokol.app.core.designsystem.component.PButton
+import ru.protokol.app.core.designsystem.component.PCheckbox
+import ru.protokol.app.core.designsystem.component.PTextField
 import ru.protokol.app.core.ui.LegalLinks
 import ru.protokol.app.core.ui.asString
 
@@ -80,27 +90,82 @@ private fun RegisterContent(
     onRegister: () -> Unit,
     onLogin: () -> Unit,
 ) {
-    AuthScaffold(
-        selectedTab = AuthTab.REGISTER,
-        onSelectTab = { if (it == AuthTab.LOGIN) onLogin() },
+    val c = ProtokolTheme.colors
+    AuthFrame(
+        header = {
+            Box(Modifier.fillMaxWidth().height(116.dp)) {
+                HeaderIconButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    onClick = onLogin,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 16.dp),
+                )
+                AppIcon(Modifier.align(Alignment.TopCenter).padding(top = 44.dp), size = 72.dp)
+            }
+        },
+        footer = {
+            Row(Modifier.clickable(onClick = onLogin)) {
+                Text(stringResource(R.string.auth_have_account), style = ProtokolType.body, color = c.textMuted)
+                Text(stringResource(R.string.auth_sign_in), style = ProtokolType.bodyStrong, color = c.ink)
+            }
+        },
     ) {
-        AuthPillField(state.name, onNameChange, stringResource(R.string.field_name), Icons.Outlined.Person)
-        AuthPillField(
-            state.email,
-            onEmailChange,
-            stringResource(R.string.auth_email_hint),
-            Icons.Outlined.Email,
-            keyboardType = KeyboardType.Email,
+        Spacer(Modifier.height(18.dp))
+        Text(
+            stringResource(R.string.register_title),
+            style = ProtokolType.title.copy(fontSize = 40.sp, lineHeight = 48.sp),
+            color = c.ink,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
-        AuthPillField(
-            state.password,
-            onPasswordChange,
-            stringResource(R.string.auth_password_hint),
-            Icons.Outlined.Lock,
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done,
+        Spacer(Modifier.height(6.dp))
+        AuthSubtitle(stringResource(R.string.auth_register_subtitle), Modifier.fillMaxWidth(), center = true)
+        Spacer(Modifier.height(24.dp))
+        PTextField(
+            value = state.name,
+            onValueChange = onNameChange,
+            label = stringResource(R.string.field_name),
+            placeholder = stringResource(R.string.field_name),
+            leadingIcon = Icons.Outlined.Person,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        )
+        Spacer(Modifier.height(16.dp))
+        PTextField(
+            value = state.email,
+            onValueChange = onEmailChange,
+            label = stringResource(R.string.auth_email_hint),
+            placeholder = stringResource(R.string.auth_email_placeholder),
+            leadingIcon = Icons.Outlined.Email,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        )
+        Spacer(Modifier.height(16.dp))
+        PTextField(
+            value = state.password,
+            onValueChange = onPasswordChange,
+            label = stringResource(R.string.field_password),
+            placeholder = stringResource(R.string.auth_password_placeholder),
+            leadingIcon = Icons.Outlined.Lock,
             isPassword = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            helper = {
+                val ok = state.password.length >= MIN_PASSWORD_LENGTH
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = if (ok) c.success else c.textSubtle,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.auth_password_rule),
+                        style = ProtokolType.caption,
+                        color = if (ok) c.success else c.textMuted,
+                    )
+                }
+            },
         )
+        Spacer(Modifier.height(20.dp))
         // Две отдельные галочки: согласие на обработку данных по закону - отдельно от соглашения.
         ConsentRow(
             checked = state.termsAccepted,
@@ -112,6 +177,7 @@ private fun RegisterContent(
                 ),
             ),
         )
+        Spacer(Modifier.height(16.dp))
         ConsentRow(
             checked = state.consentGiven,
             onChange = onConsentChange,
@@ -122,8 +188,9 @@ private fun RegisterContent(
                 ),
             ),
         )
-        state.error?.let { AuthError(it.asString()) }
-        AuthPrimaryButton(
+        state.error?.let { AuthFieldError(it.asString(), Modifier.padding(top = 12.dp)) }
+        Spacer(Modifier.height(24.dp))
+        PButton(
             text = stringResource(R.string.action_register),
             onClick = onRegister,
             enabled = state.canSubmit,
@@ -134,32 +201,19 @@ private fun RegisterContent(
 
 @Composable
 private fun ConsentRow(checked: Boolean, onChange: (Boolean) -> Unit, text: AnnotatedString) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onChange(!checked) }
-            .padding(end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = CheckboxDefaults.colors(
-                checkedColor = AuthColors.Link,
-                uncheckedColor = AuthColors.Icon,
-                checkmarkColor = Color.White,
-            ),
-        )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        PCheckbox(checked = checked, onCheckedChange = onChange)
+        Spacer(Modifier.width(14.dp))
         Text(
             text,
-            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 17.sp),
-            color = AuthColors.Muted,
+            style = ProtokolType.body.copy(lineHeight = 18.sp),
+            color = ProtokolTheme.colors.ink,
+            modifier = Modifier.weight(1f).clickable { onChange(!checked) },
         )
     }
 }
 
-@Preview(showBackground = true, heightDp = 960)
+@Preview(showBackground = true, heightDp = 800)
 @Composable
 private fun RegisterPreview() {
     RegisterContent(RegisterUiState(name = "Анна"), {}, {}, {}, {}, {}, {}, {})

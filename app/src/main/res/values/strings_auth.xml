@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Вход -->
+    <string name="auth_slogan">Итоги совещаний без ручных заметок</string>
+    <string name="auth_email_placeholder">name@company.ru</string>
+    <string name="auth_password_placeholder">Введите пароль</string>
+    <string name="auth_no_account">"Нет аккаунта? "</string>
+    <string name="auth_create">Создать</string>
+    <string name="auth_footer_start">"Продолжая, вы принимаете "</string>
+    <string name="auth_footer_terms">условия сервиса</string>
+    <string name="auth_footer_middle">" и "</string>
+    <string name="auth_footer_privacy">политику конфиденциальности</string>
+
+    <!-- Регистрация -->
+    <string name="auth_register_subtitle">Создайте аккаунт, чтобы сохранять встречи</string>
+    <string name="auth_password_rule">Не короче 8 символов</string>
+    <string name="auth_have_account">"Уже есть аккаунт? "</string>
+    <string name="auth_sign_in">Войти</string>
+
+    <!-- Забыли пароль / новый пароль -->
+    <string name="auth_step_of">Шаг %1$d из 2</string>
+    <string name="auth_forgot_title">Забыли пароль?</string>
+    <string name="auth_forgot_subtitle">Введите почту, на которую зарегистрирован аккаунт. Пришлём код для сброса пароля.</string>
+    <string name="auth_send_code">Отправить код</string>
+    <string name="auth_remembered">Вспомнил пароль — войти</string>
+    <string name="auth_code_sent_to">Код отправили на %1$s</string>
+    <string name="auth_code_label">Код из письма</string>
+    <string name="auth_resend_in">Отправить код ещё раз через %1$s</string>
+</resources>

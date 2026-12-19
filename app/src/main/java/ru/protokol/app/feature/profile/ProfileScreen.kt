@@ -1,7 +1,13 @@
 package ru.protokol.app.feature.profile
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Icon
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,46 +19,53 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.SupportAgent
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
-import ru.protokol.app.core.ui.asString
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
-import ru.protokol.app.core.designsystem.component.Avatar
-import ru.protokol.app.core.designsystem.component.ProtokolCard
-import ru.protokol.app.core.designsystem.component.SectionHeader
+import ru.protokol.app.core.designsystem.ProtokolType
+import ru.protokol.app.core.designsystem.component.ButtonKind
+import ru.protokol.app.core.designsystem.component.CardTone
+import ru.protokol.app.core.designsystem.component.HeaderIconButton
+import ru.protokol.app.core.designsystem.component.ListRow
+import ru.protokol.app.core.designsystem.component.PButton
+import ru.protokol.app.core.designsystem.component.PCard
+import ru.protokol.app.core.designsystem.component.RowDivider
+import ru.protokol.app.core.designsystem.component.ScreenTitle
+import ru.protokol.app.core.designsystem.component.SectionLabel
+import ru.protokol.app.core.ui.asString
 import ru.protokol.app.data.fake.FakeData
+import ru.protokol.app.domain.model.TranscriptionLanguage
 import ru.protokol.app.feature.settings.SettingsSection
-import androidx.compose.material.icons.rounded.AddShoppingCart
+import java.util.Calendar
 
 @Composable
 fun ProfileScreen(
@@ -86,7 +99,7 @@ fun ProfileScreen(
             text = { Text(stringResource(R.string.delete_account_confirm_text)) },
             confirmButton = {
                 TextButton(onClick = viewModel::onDeleteConfirm) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_delete), color = ProtokolTheme.colors.danger)
                 }
             },
             dismissButton = {
@@ -101,10 +114,10 @@ fun ProfileScreen(
 }
 
 private val settingIcons = mapOf(
-    SettingsSection.NOTIFICATIONS to Icons.Rounded.Notifications,
-    SettingsSection.LANGUAGE to Icons.Rounded.Translate,
-    SettingsSection.PRIVACY to Icons.Rounded.Lock,
-    SettingsSection.HELP to Icons.Rounded.SupportAgent,
+    SettingsSection.NOTIFICATIONS to Icons.Outlined.Notifications,
+    SettingsSection.LANGUAGE to Icons.Outlined.Translate,
+    SettingsSection.PRIVACY to Icons.Outlined.Lock,
+    SettingsSection.HELP to Icons.AutoMirrored.Outlined.HelpOutline,
 )
 
 @Composable
@@ -115,144 +128,152 @@ private fun ProfileContent(
     onDeleteAccount: () -> Unit,
     onOpenBilling: () -> Unit = {},
 ) {
+    val c = ProtokolTheme.colors
     val user = state.user
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Dimens.ScreenPadding),
+            .padding(horizontal = Dimens.ScreenPadding)
+            .padding(top = 8.dp, bottom = Dimens.TabBarClearance),
     ) {
-        Text(
-            stringResource(R.string.profile_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
-        )
+        ScreenTitle(stringResource(R.string.profile_title)) {
+            HeaderIconButton(
+                icon = Icons.Outlined.Notifications,
+                contentDescription = stringResource(R.string.settings_notifications),
+                onClick = { onSettingClick(SettingsSection.NOTIFICATIONS) },
+            )
+        }
+        Spacer(Modifier.height(14.dp))
 
         // Имя и email
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(name = user?.name ?: "?", size = 56.dp)
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(user?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                Text(user?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = ProtokolTheme.colors.textSecondary)
+            Box(Modifier.size(60.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
+                Text(initials(user?.name.orEmpty()), style = ProtokolType.heading, color = Color.White)
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(user?.name.orEmpty(), style = ProtokolType.heading, color = c.ink)
+                Text(user?.email.orEmpty(), style = ProtokolType.body, color = c.textMuted)
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
 
-        // Минуты в месяце
-        ProtokolCard {
+        // Минуты в месяце (тёмная карточка)
+        val limit = user?.minutesLimit ?: 0
+        val left = user?.monthlyLeft ?: 0
+        val month = stringArrayResource(R.array.months_prepositional)[Calendar.getInstance().get(Calendar.MONTH)]
+        val muted = Color.White.copy(alpha = 0.6f)
+        PCard(tone = CardTone.Dark, contentPadding = PaddingValues(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.profile_minutes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text(
-                    stringResource(R.string.profile_minutes_value, user?.minutesUsed ?: 0, user?.minutesLimit ?: 0),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    stringResource(R.string.profile_minutes_in_month, month).uppercase(),
+                    style = ProtokolType.label,
+                    color = muted,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(stringResource(R.string.profile_free_plan), style = ProtokolType.caption.copy(fontSize = 14.sp), color = muted)
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(left.toString(), style = ProtokolType.titleS, color = Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.profile_minutes_left, limit),
+                    style = ProtokolType.body.copy(fontSize = 16.sp),
+                    color = muted,
+                    modifier = Modifier.padding(bottom = 2.dp),
                 )
             }
             Spacer(Modifier.height(10.dp))
-            LinearProgressIndicator(
-                progress = { state.minutesProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
-                trackColor = ProtokolTheme.colors.surfaceSoft,
-                strokeCap = StrokeCap.Round,
-                gapSize = 0.dp,
-                drawStopIndicator = {},
-            )
-            Spacer(Modifier.height(8.dp))
+            val progress = if (limit == 0) 0f else (left.toFloat() / limit).coerceIn(0f, 1f)
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))) {
+                Box(Modifier.fillMaxWidth(progress).height(6.dp).background(c.accentSoft, CircleShape))
+            }
+            Spacer(Modifier.height(12.dp))
             val hint = buildList {
                 if ((user?.bonusMinutes ?: 0) > 0) add(stringResource(R.string.profile_bonus, user?.bonusMinutes ?: 0))
-                add(stringResource(R.string.profile_minutes_hint))
+                add(stringResource(R.string.profile_limit_reset))
             }.joinToString(" · ")
-            Text(hint, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
-            HorizontalDivider(Modifier.padding(top = 12.dp), color = ProtokolTheme.colors.line)
-            SettingRow(
-                icon = Icons.Rounded.AddShoppingCart,
-                title = stringResource(R.string.profile_billing),
-                onClick = onOpenBilling,
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            Text(hint, style = ProtokolType.body.copy(fontSize = 14.sp, lineHeight = 18.sp), color = muted)
+            Spacer(Modifier.height(16.dp))
+            // Белая кнопка на тёмной карточке
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White)
+                    .clickable(onClick = onOpenBilling),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Add, null, tint = c.ink, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.profile_buy_minutes), style = ProtokolType.button.copy(fontSize = 16.sp), color = c.ink)
+            }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(28.dp))
 
         // Настройки
-        SectionHeader(stringResource(R.string.settings_header), uppercase = true)
-        Spacer(Modifier.height(4.dp))
-        ProtokolCard {
+        SectionLabel(stringResource(R.string.settings_header))
+        Spacer(Modifier.height(12.dp))
+        PCard(contentPadding = PaddingValues(0.dp)) {
             SettingsSection.entries.forEachIndexed { index, section ->
-                if (index > 0) HorizontalDivider(color = ProtokolTheme.colors.line)
-                SettingRow(
+                if (index > 0) RowDivider()
+                ListRow(
                     icon = settingIcons.getValue(section),
                     title = stringResource(section.titleRes),
+                    subtitle = when (section) {
+                        SettingsSection.NOTIFICATIONS -> stringResource(R.string.profile_notifications_sub)
+                        SettingsSection.PRIVACY -> stringResource(R.string.profile_privacy_sub)
+                        else -> null
+                    },
+                    value = if (section == SettingsSection.LANGUAGE) stringResource(languageTitle(state.language)) else null,
                     onClick = { onSettingClick(section) },
                 )
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
-        ProtokolCard {
-            SettingRow(
-                icon = Icons.AutoMirrored.Rounded.Logout,
+        PCard(contentPadding = PaddingValues(0.dp)) {
+            ListRow(
+                icon = Icons.AutoMirrored.Outlined.Logout,
                 title = stringResource(R.string.action_logout),
                 onClick = onLogout,
-                showChevron = false,
             )
-            HorizontalDivider(color = ProtokolTheme.colors.line)
-            SettingRow(
-                icon = Icons.Rounded.DeleteOutline,
+            RowDivider()
+            ListRow(
+                icon = Icons.Outlined.DeleteOutline,
                 title = stringResource(R.string.action_delete_account),
+                danger = true,
                 onClick = onDeleteAccount,
-                tint = MaterialTheme.colorScheme.error,
-                showChevron = false,
             )
         }
         Text(
             stringResource(R.string.app_version, state.appVersion),
-            style = MaterialTheme.typography.labelSmall,
-            color = ProtokolTheme.colors.textSecondary,
+            style = ProtokolType.caption,
+            color = c.textSubtle,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .padding(vertical = 20.dp),
+                .padding(top = 20.dp),
         )
     }
 }
 
-@Composable
-private fun SettingRow(
-    icon: ImageVector,
-    title: String,
-    onClick: () -> Unit,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-    showChevron: Boolean = true,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (tint == MaterialTheme.colorScheme.onSurface) ProtokolTheme.colors.textSecondary else tint,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = tint, modifier = Modifier.weight(1f))
-        if (showChevron) {
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = ProtokolTheme.colors.textSecondary,
-            )
-        }
-    }
+private fun languageTitle(language: TranscriptionLanguage): Int = when (language) {
+    TranscriptionLanguage.RU -> R.string.language_ru
+    TranscriptionLanguage.EN -> R.string.language_en
+    TranscriptionLanguage.AUTO -> R.string.language_auto
 }
 
-@Preview(showBackground = true, heightDp = 900)
+/** Инициалы для аватара: первые буквы первых двух слов имени. */
+private fun initials(name: String): String =
+    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
+        .joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
+
+@Preview(showBackground = true, heightDp = 980)
 @Composable
 private fun ProfilePreview() {
     ProtokolTheme {

@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,24 +18,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.VpnKey
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,14 +51,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import ru.protokol.app.core.ui.LegalLinks
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -56,8 +67,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
-import ru.protokol.app.core.designsystem.component.PrimaryButton
-import ru.protokol.app.core.designsystem.component.ProtokolCard
+import ru.protokol.app.core.designsystem.ProtokolType
+import ru.protokol.app.core.designsystem.component.ButtonKind
+import ru.protokol.app.core.designsystem.component.CardTone
+import ru.protokol.app.core.designsystem.component.HeaderIconButton
+import ru.protokol.app.core.designsystem.component.IconBadge
+import ru.protokol.app.core.designsystem.component.ListRow
+import ru.protokol.app.core.designsystem.component.PButton
+import ru.protokol.app.core.designsystem.component.PCard
+import ru.protokol.app.core.designsystem.component.PToggle
+import ru.protokol.app.core.designsystem.component.RowDivider
+import ru.protokol.app.core.designsystem.component.SectionLabel
+import ru.protokol.app.core.ui.LegalLinks
 import ru.protokol.app.domain.model.TranscriptionLanguage
 
 @Composable
@@ -99,7 +120,6 @@ private data class SettingsActions(
     val onOpenOnboarding: () -> Unit = {},
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsContent(
     state: SettingsUiState,
@@ -107,25 +127,32 @@ private fun SettingsContent(
     onBack: () -> Unit,
     actions: SettingsActions,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(stringResource(state.section.titleRes), style = MaterialTheme.typography.titleMedium) },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        )
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = Dimens.ScreenPadding)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = Dimens.ScreenPadding)
+            .padding(top = 8.dp, bottom = 24.dp),
+    ) {
+        // Шапка: «назад» и заголовок Playfair в одной строке
+        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            HeaderIconButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+                onClick = onBack,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(state.section.titleRes),
+                style = ProtokolType.title.copy(fontSize = 28.sp, lineHeight = 36.sp),
+                color = ProtokolTheme.colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             when (state.section) {
                 SettingsSection.NOTIFICATIONS -> Notifications(state, systemNotificationsOn, actions)
                 SettingsSection.LANGUAGE -> Language(state, actions)
@@ -140,34 +167,43 @@ private fun SettingsContent(
 
 @Composable
 private fun ColumnScope.Notifications(state: SettingsUiState, systemOn: Boolean, actions: SettingsActions) {
-    ProtokolCard {
-        SwitchRow(
-            title = stringResource(R.string.settings_notify_ready),
-            hint = stringResource(R.string.settings_notify_ready_hint),
-            checked = state.notifyWhenReady,
-            onChange = actions.onNotifyChange,
-        )
+    PCard {
+        Row(
+            Modifier.fillMaxWidth().selectable(state.notifyWhenReady, role = Role.Switch) { actions.onNotifyChange(!state.notifyWhenReady) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_notify_ready), style = ProtokolType.bodyStrong.copy(fontSize = 17.sp), color = ProtokolTheme.colors.ink)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.settings_notify_ready_hint), style = ProtokolType.body.copy(fontSize = 14.sp, lineHeight = 18.sp), color = ProtokolTheme.colors.textMuted)
+            }
+            Spacer(Modifier.width(16.dp))
+            PToggle(checked = state.notifyWhenReady, onCheckedChange = actions.onNotifyChange)
+        }
     }
     if (!systemOn) {
-        Hint(stringResource(R.string.settings_notify_system_off))
+        InfoPlate(stringResource(R.string.settings_notify_system_off))
     }
-    Hint(stringResource(R.string.settings_notify_recording_hint))
-    OutlinedButton(onClick = actions.onOpenSystemNotifications, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.settings_notify_system))
-    }
+    InfoPlate(stringResource(R.string.settings_notify_recording_hint))
+    PButton(
+        text = stringResource(R.string.settings_notify_system),
+        onClick = actions.onOpenSystemNotifications,
+        kind = ButtonKind.Secondary,
+        icon = Icons.Outlined.Settings,
+    )
 }
 
 @Composable
 private fun ColumnScope.Language(state: SettingsUiState, actions: SettingsActions) {
     Hint(stringResource(R.string.settings_language_intro))
-    ProtokolCard {
+    PCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
         val options = listOf(
             TranscriptionLanguage.RU to R.string.language_ru,
             TranscriptionLanguage.EN to R.string.language_en,
             TranscriptionLanguage.AUTO to R.string.language_auto,
         )
         options.forEachIndexed { i, (language, title) ->
-            if (i > 0) HorizontalDivider(color = ProtokolTheme.colors.line)
+            if (i > 0) RowDivider(startIndent = 0.dp)
             ChoiceRow(
                 title = stringResource(title),
                 hint = if (language == TranscriptionLanguage.AUTO) stringResource(R.string.language_auto_hint) else null,
@@ -181,25 +217,39 @@ private fun ColumnScope.Language(state: SettingsUiState, actions: SettingsAction
 
 @Composable
 private fun ColumnScope.Privacy(state: SettingsUiState, actions: SettingsActions) {
-    ProtokolCard {
-        Paragraph(R.string.privacy_what_title, R.string.privacy_what_text)
-        Paragraph(R.string.privacy_audio_title, R.string.privacy_audio_text)
-        Paragraph(R.string.privacy_where_title, R.string.privacy_where_text)
-        Paragraph(R.string.privacy_delete_title, R.string.privacy_delete_text)
+    PCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+        PrivacyItem(Icons.Outlined.Description, R.string.privacy_what_title, R.string.privacy_what_text)
+        RowDivider(startIndent = 0.dp)
+        PrivacyItem(Icons.Outlined.Mic, R.string.privacy_audio_title, R.string.privacy_audio_text)
+        RowDivider(startIndent = 0.dp)
+        PrivacyItem(Icons.Outlined.Storage, R.string.privacy_where_title, R.string.privacy_where_text)
+        RowDivider(startIndent = 0.dp)
+        PrivacyItem(Icons.Outlined.DeleteOutline, R.string.privacy_delete_title, R.string.privacy_delete_text)
     }
     val uriHandler = LocalUriHandler.current
-    OutlinedButton(onClick = { uriHandler.openUri(LegalLinks.privacy) }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.legal_privacy))
-    }
-    OutlinedButton(onClick = { uriHandler.openUri(LegalLinks.terms) }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.legal_terms))
-    }
-    if (state.canChangePassword) {
-        OutlinedButton(onClick = actions.onChangePassword, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.privacy_change_password))
+    PCard(contentPadding = PaddingValues(0.dp)) {
+        ListRow(
+            icon = Icons.Outlined.VerifiedUser,
+            title = stringResource(R.string.legal_privacy),
+            onClick = { uriHandler.openUri(LegalLinks.privacy) },
+        )
+        RowDivider()
+        ListRow(
+            icon = Icons.Outlined.InsertDriveFile,
+            title = stringResource(R.string.legal_terms),
+            onClick = { uriHandler.openUri(LegalLinks.terms) },
+        )
+        if (state.canChangePassword) {
+            RowDivider()
+            ListRow(
+                icon = Icons.Outlined.VpnKey,
+                title = stringResource(R.string.privacy_change_password),
+                subtitle = stringResource(R.string.settings_password_sub, state.email),
+                onClick = actions.onChangePassword,
+            )
         }
-        Hint(stringResource(R.string.privacy_change_password_hint, state.email))
     }
+    if (state.canChangePassword) Hint(stringResource(R.string.settings_privacy_note))
 }
 
 @Composable
@@ -213,19 +263,38 @@ private fun ColumnScope.Help(actions: SettingsActions) {
         R.string.faq_q_access to R.string.faq_a_access,
         R.string.faq_q_offline to R.string.faq_a_offline,
     )
-    OutlinedButton(onClick = actions.onOpenOnboarding, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.help_show_onboarding))
+    PCard(tone = CardTone.Dark, onClick = actions.onOpenOnboarding) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(56.dp).background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.help_tour_title), style = ProtokolType.subheading, color = Color.White)
+                Text(stringResource(R.string.help_tour_sub), style = ProtokolType.caption.copy(fontSize = 14.sp), color = Color.White.copy(alpha = 0.6f))
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                null,
+                tint = Color.White,
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
-    ProtokolCard {
+    SectionLabel(stringResource(R.string.help_faq_header), Modifier.padding(top = 4.dp))
+    PCard(contentPadding = PaddingValues(0.dp)) {
         faq.forEachIndexed { i, (q, a) ->
-            if (i > 0) HorizontalDivider(color = ProtokolTheme.colors.line)
+            if (i > 0) RowDivider()
             FaqItem(stringResource(q), stringResource(a))
         }
     }
-    PrimaryButton(
+    PButton(
         text = stringResource(R.string.help_write_support),
         onClick = actions.onWriteSupport,
-        icon = Icons.Rounded.Email,
+        icon = Icons.Outlined.Email,
     )
     Hint(stringResource(R.string.help_support_hint, stringResource(R.string.support_email)))
 }
@@ -233,71 +302,73 @@ private fun ColumnScope.Help(actions: SettingsActions) {
 // ---------------------------------------------------------------- строки разделов
 
 @Composable
-private fun SwitchRow(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { onChange(!checked) }
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(hint, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-@Composable
 private fun ChoiceRow(title: String, hint: String?, selected: Boolean, onClick: () -> Unit) {
+    val c = ProtokolTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier.size(22.dp).border(if (selected) 2.dp else 1.5.dp, if (selected) c.ink else c.textSubtle, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Box(Modifier.size(11.dp).background(c.ink, CircleShape))
+        }
+        Spacer(Modifier.width(16.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (hint != null) {
-                Text(hint, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
-            }
+            Text(title, style = ProtokolType.bodyStrong.copy(fontSize = 17.sp), color = c.ink)
+            if (hint != null) Text(hint, style = ProtokolType.body.copy(fontSize = 14.sp, lineHeight = 18.sp), color = c.textMuted)
         }
     }
 }
 
 @Composable
-private fun Paragraph(title: Int, text: Int) {
-    Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-    Spacer(Modifier.height(4.dp))
-    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = ProtokolTheme.colors.textSecondary)
-    Spacer(Modifier.height(8.dp))
+private fun PrivacyItem(icon: ImageVector, title: Int, text: Int) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+        IconBadge(icon)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = ProtokolType.bodyStrong.copy(fontSize = 17.sp), color = ProtokolTheme.colors.ink)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(text), style = ProtokolType.body.copy(fontSize = 14.sp, lineHeight = 18.sp), color = ProtokolTheme.colors.textMuted)
+        }
+    }
 }
 
 @Composable
 private fun FaqItem(question: String, answer: String) {
     var open by rememberSaveable(question) { mutableStateOf(false) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable { open = !open }
-            .padding(vertical = 12.dp),
-    ) {
-        Text(question, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+    Column(Modifier.fillMaxWidth()) {
+        ListRow(title = question, onClick = { open = !open })
         if (open) {
-            Spacer(Modifier.height(6.dp))
-            Text(answer, style = MaterialTheme.typography.bodyMedium, color = ProtokolTheme.colors.textSecondary)
+            Text(
+                answer,
+                style = ProtokolType.body.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                color = ProtokolTheme.colors.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            )
+        }
+    }
+}
+
+/** Плашка-пояснение на AccentSoft с иконкой info. */
+@Composable
+private fun InfoPlate(text: String) {
+    PCard(tone = CardTone.AccentSoft, contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Icon(Icons.Outlined.Info, null, tint = ProtokolTheme.colors.accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(text, style = ProtokolType.body.copy(fontSize = 14.sp, lineHeight = 18.sp), color = ProtokolTheme.colors.ink)
         }
     }
 }
 
 @Composable
 private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = ProtokolTheme.colors.textSecondary)
+    Text(text, style = ProtokolType.body.copy(fontSize = 14.sp, lineHeight = 18.sp), color = ProtokolTheme.colors.textMuted)
 }
 
 // ---------------------------------------------------------------- системные экраны
