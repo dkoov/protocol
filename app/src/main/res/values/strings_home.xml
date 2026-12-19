@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Главная -->
-    <string name="home_hello">Привет, %1$s</string>
-    <string name="home_hello_anonymous">Привет!</string>
     <string name="cd_notifications">Настройки уведомлений</string>
     <string name="home_new_recording_label">Новая запись</string>
     <string name="home_ready_title">Готовы записать встречу?</string>
-    <string name="home_ready_text">Разделим речь по голосам и соберём итоги и задачи</string>
     <string name="home_upload_audio">Загрузить аудио</string>
     <string name="home_recording_now">Идёт запись</string>
     <string name="home_recording_open_hint">Нажмите, чтобы открыть запись и поставить метку</string>

@@ -1,12 +1,16 @@
 package ru.protokol.app.feature.tasks
 
-import androidx.compose.foundation.clickable
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,48 +18,36 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import ru.protokol.app.R
-import ru.protokol.app.core.ui.asString
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.animateColorAsState
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.ProtokolType
-import ru.protokol.app.core.designsystem.component.CheckCircle
 import ru.protokol.app.core.designsystem.component.EmptyState
 import ru.protokol.app.core.designsystem.component.PCard
 import ru.protokol.app.core.designsystem.component.PChip
 import ru.protokol.app.core.designsystem.component.RowDivider
 import ru.protokol.app.core.designsystem.component.ScreenTitle
-import ru.protokol.app.core.designsystem.formatShortDate
+import ru.protokol.app.core.ui.asString
 import ru.protokol.app.data.fake.FakeData
 import ru.protokol.app.domain.model.Task
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun TasksScreen(viewModel: TasksViewModel = hiltViewModel()) {
@@ -192,65 +184,6 @@ private fun emptyTextRes(state: TasksUiState): Int = when (state.filter) {
     TasksFilter.DONE -> R.string.tasks_empty_done
 }
 
-/**
- * Строка задачи в карточке: кружок-отметка, название, ответственный и срок справа.
- * Просроченная — красным, выполненная — зачёркнута. Используется и на экране встречи.
- */
-@Composable
-internal fun TaskItem(
-    task: Task,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    onEdit: (() -> Unit)? = null,
-) {
-    val c = ProtokolTheme.colors
-    val today = LocalDate.now()
-    val overdue = !task.isDone && task.dueDate?.isBefore(today) == true
-    // Отметка «выполнено» не исчезает мгновенно: текст плавно сереет и зачёркивается.
-    val textColor by animateColorAsState(if (task.isDone) c.textSubtle else c.ink, tween(250), label = "taskText")
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { if (onEdit != null) onEdit() else onCheckedChange(!task.isDone) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Кружок — отдельная зона нажатия: отметить выполненной. Тап по тексту — изменить задачу.
-        CheckCircle(
-            checked = task.isDone,
-            overdue = overdue,
-            size = 22.dp,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable { onCheckedChange(!task.isDone) },
-        )
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = 12.dp, end = 8.dp),
-        ) {
-            Text(
-                task.title,
-                style = ProtokolType.body.copy(fontSize = 16.sp),
-                color = textColor,
-                textDecoration = if (task.isDone) TextDecoration.LineThrough else null,
-            )
-            if (task.assignee.isNotBlank()) {
-                Text(task.assignee, style = ProtokolType.caption.copy(fontSize = 14.sp), color = c.textMuted)
-            }
-        }
-        if (!task.isDone) {
-            task.dueDate?.let { due ->
-                Text(
-                    dueLabel(due, today),
-                    style = if (overdue) ProtokolType.bodyStrong else ProtokolType.body,
-                    color = if (overdue) c.danger else c.textMuted,
-                )
-            }
-        }
-    }
-}
-
 private val RuLocale: Locale = Locale.forLanguageTag("ru")
 private val DayFormatter = DateTimeFormatter.ofPattern("EE, d MMM", RuLocale)
 
@@ -264,15 +197,6 @@ private fun meetingDayLabel(startedAt: LocalDateTime): String {
         today.minusDays(1) -> stringResource(R.string.day_yesterday)
         else -> date.format(DayFormatter).replaceFirstChar { it.titlecase(RuLocale) }
     }
-}
-
-/** Срок задачи: «сегодня», «завтра», «вчера» или «2 дек.». */
-@Composable
-private fun dueLabel(due: LocalDate, today: LocalDate): String = when (due) {
-    today -> stringResource(R.string.due_today)
-    today.plusDays(1) -> stringResource(R.string.due_tomorrow)
-    today.minusDays(1) -> stringResource(R.string.due_yesterday)
-    else -> formatShortDate(due)
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFFF3F7FC, heightDp = 800)

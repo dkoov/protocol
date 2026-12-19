@@ -19,37 +19,25 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import ru.protokol.app.core.designsystem.ProtokolTheme
 import ru.protokol.app.core.designsystem.ProtokolType
 
@@ -80,7 +68,10 @@ internal fun AuthFrame(
         }
         if (footer != null) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = AuthSidePadding).padding(top = 12.dp, bottom = 24.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AuthSidePadding)
+                    .padding(top = 12.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 content = footer,
             )
@@ -127,72 +118,15 @@ internal fun AuthFieldError(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Ввод кода из письма: шесть ячеек 44x53, активная - с чёрной рамкой.
- * Внутри один скрытый BasicTextField, ячейки только рисуют его значение.
- */
-@Composable
-internal fun AuthCodeInput(
-    code: String,
-    onCodeChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    isError: Boolean = false,
-    autoFocus: Boolean = false,
-) {
-    val c = ProtokolTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val focusRequester = remember { FocusRequester() }
-    if (autoFocus) LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    BasicTextField(
-        value = code,
-        onValueChange = onCodeChange,
-        interactionSource = interaction,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        cursorBrush = SolidColor(Color.Transparent),
-        textStyle = ProtokolType.body.copy(color = Color.Transparent),
-        modifier = modifier.fillMaxWidth().focusRequester(focusRequester),
-        decorationBox = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(CODE_LENGTH) { i ->
-                    val active = focused && i == code.length.coerceAtMost(CODE_LENGTH - 1)
-                    val digit = code.getOrNull(i)
-                    val shape = RoundedCornerShape(14.dp)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(53.dp)
-                            .background(if (digit != null || active) c.surface else c.field, shape)
-                            .border(
-                                width = if (active || isError) 1.5.dp else 1.dp,
-                                color = when {
-                                    isError -> c.danger
-                                    active -> c.ink
-                                    digit != null -> c.border
-                                    else -> Color.Transparent
-                                },
-                                shape = shape,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (digit != null) {
-                            Text(digit.toString(), style = ProtokolType.heading.copy(fontSize = 24.sp, lineHeight = 30.sp), color = c.ink)
-                        } else if (active) {
-                            Box(Modifier.width(1.5.dp).height(24.dp).background(c.ink))
-                        }
-                    }
-                }
-            }
-        },
-    )
-}
-
 /** Текст, в котором часть - ссылка на документ (чёрная, жирная, подчёркнутая). */
 @Composable
 internal fun authLinkedText(parts: List<Pair<String, String?>>): AnnotatedString {
     val linkStyle = TextLinkStyles(
-        SpanStyle(color = ProtokolTheme.colors.ink, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline),
+        SpanStyle(
+            color = ProtokolTheme.colors.ink,
+            fontWeight = FontWeight.Bold,
+            textDecoration = TextDecoration.Underline,
+        ),
     )
     return buildAnnotatedString {
         parts.forEach { (text, url) ->

@@ -1,12 +1,9 @@
 package ru.protokol.app.feature.auth
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
@@ -81,7 +79,7 @@ fun LoginScreen(
         onForgotPassword = { onForgotPassword(state.email.trim()) },
         onExternalLogin = { provider ->
             // Вход идёт в браузере, назад в приложение вернёт ссылка protokol://auth?code=…
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(viewModel.externalLoginUrl(provider))))
+            context.startActivity(Intent(Intent.ACTION_VIEW, viewModel.externalLoginUrl(provider).toUri()))
         },
     )
 }

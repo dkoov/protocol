@@ -22,42 +22,23 @@
     <string name="nav_record">Запись</string>
 
     <!-- Вход / регистрация -->
-    <string name="auth_tagline">Записывайте, расшифровывайте\nи структурируйте встречи</string>
-    <string name="auth_tab_login">Вход</string>
-    <string name="auth_tab_register">Регистрация</string>
     <string name="auth_email_hint">Эл. почта</string>
-    <string name="auth_password_hint">Пароль, не короче 8 символов</string>
-    <string name="login_title">Вход</string>
-    <string name="login_subtitle">Записывайте совещания — итоги, решения и задачи появятся сами</string>
     <string name="field_name">Имя</string>
     <string name="field_email">Email</string>
     <string name="field_password">Пароль</string>
-    <string name="cd_show_password">Показать пароль</string>
-    <string name="cd_hide_password">Скрыть пароль</string>
     <string name="forgot_password">Забыли пароль?</string>
     <string name="action_login">Войти</string>
-    <string name="action_create_account">Создать аккаунт</string>
     <string name="register_title">Регистрация</string>
-    <string name="register_subtitle">Создайте аккаунт, чтобы записывать и хранить встречи</string>
     <string name="register_terms_start">"Принимаю "</string>
     <string name="register_terms_link">пользовательское соглашение</string>
     <string name="register_consent_start">"Даю согласие на обработку персональных данных по "</string>
     <string name="register_consent_link">политике конфиденциальности</string>
-    <string name="login_yandex_note_start">"Входя через Яндекс ID, вы принимаете "</string>
-    <string name="login_yandex_note_terms">соглашение</string>
-    <string name="login_yandex_note_middle">" и даёте согласие на обработку данных по "</string>
-    <string name="login_yandex_note_privacy">политике</string>
     <string name="action_register">Зарегистрироваться</string>
-    <string name="have_account">Уже есть аккаунт? Войти</string>
     <string name="error_fill_fields">Заполните все поля</string>
 
     <!-- Главная -->
     <string name="home_start_recording">Начать запись</string>
-    <string name="home_upload_file">или загрузить файл</string>
-    <string name="home_recent_meetings">Недавние встречи</string>
     <string name="home_no_meetings">Пока нет встреч — начните первую запись</string>
-    <string name="cd_profile">Профиль</string>
-    <string name="cd_start_recording">Начать запись встречи</string>
 
     <!-- Встречи -->
     <string name="meetings_title">Встречи</string>
@@ -71,11 +52,6 @@
     <string name="meetings_empty">Ничего не найдено</string>
 
     <!-- Статусы -->
-    <string name="status_uploading">Загрузка</string>
-    <string name="status_uploaded">Загружено</string>
-    <string name="status_transcribing">Расшифровка</string>
-    <string name="status_diarizing">Разделение</string>
-    <string name="status_summarizing">Итоги</string>
     <string name="status_ready">Готово</string>
     <string name="status_failed">Ошибка</string>
     <string name="stage_uploading">Отправляем запись</string>
@@ -102,24 +78,18 @@
     <string name="recorder_finish">Завершить</string>
     <string name="recorder_pause">Пауза</string>
     <string name="recorder_resume">Продолжить</string>
-    <string name="recorder_marks_count">Меток: %1$d</string>
 
     <!-- Обработка -->
-    <string name="processing_title">Обрабатываем запись</string>
-    <string name="processing_subtitle">Обычно это занимает пару минут. Можно свернуть приложение — пришлём уведомление.</string>
     <string name="stage_upload">Загрузка</string>
     <string name="stage_transcription">Расшифровка</string>
     <string name="stage_diarization">Разделение по голосам</string>
-    <string name="stage_summary">Итоги</string>
 
     <!-- Встреча -->
     <string name="tab_summary">Итоги</string>
     <string name="tab_transcript">Текст</string>
     <string name="tab_tasks">Задачи</string>
-    <string name="section_summary">Резюме</string>
     <string name="section_decisions">Решения</string>
     <string name="section_tasks">Задачи</string>
-    <string name="section_participants">Участники</string>
     <string name="action_share_protocol">Поделиться протоколом</string>
     <string name="share_sheet_title">Поделиться протоколом</string>
     <string name="share_as_text">Текстом</string>
@@ -161,13 +131,9 @@
     </plurals>
     <string name="tasks_empty_active">Все задачи выполнены 🎉</string>
     <string name="tasks_empty_done">Выполненных задач пока нет</string>
-    <string name="task_due">до %1$s</string>
 
     <!-- Профиль -->
     <string name="profile_title">Профиль</string>
-    <string name="profile_minutes">Минуты в месяце</string>
-    <string name="profile_minutes_value">%1$d / %2$d</string>
-    <string name="profile_minutes_hint">Лимит обновится 1-го числа следующего месяца</string>
     <string name="settings_header">Настройки</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_language">Язык расшифровки</string>
@@ -186,7 +152,6 @@
     <string name="error_recording">Не удалось начать запись</string>
     <string name="error_recording_too_short">Запись слишком короткая</string>
     <string name="action_retry">Повторить</string>
-    <string name="processing_failed_title">Не удалось обработать запись</string>
     <string name="recording_notification_paused">Запись на паузе</string>
     <string name="delete_account_confirm_title">Удалить аккаунт?</string>
     <string name="delete_account_confirm_text">Встречи, записи и задачи будут удалены с сервера без возможности восстановления.</string>
@@ -215,16 +180,11 @@
     <string name="error_documents_upload">Не все документы загрузились, их можно добавить на странице встречи</string>
     <string name="verify_title">Подтвердите почту</string>
     <string name="verify_subtitle">Мы отправили код из 6 цифр на %1$s. Если письма нет, проверьте «Спам».</string>
-    <string name="field_code">Код из письма</string>
     <string name="action_confirm">Подтвердить</string>
     <string name="resend_code">Отправить код ещё раз</string>
-    <string name="resend_code_in">Отправить ещё раз через %1$d с</string>
     <string name="code_sent">Новый код отправлен</string>
     <string name="reset_title">Новый пароль</string>
-    <string name="reset_subtitle_email">Введите почту аккаунта — пришлём на неё код.</string>
-    <string name="reset_subtitle_code">Введите код из письма и придумайте новый пароль.</string>
     <string name="field_new_password">Новый пароль</string>
-    <string name="action_send_code">Получить код</string>
     <string name="action_save_password">Сохранить пароль</string>
     <string name="error_code_format">Код — 6 цифр из письма</string>
     <string name="login_or">или</string>
@@ -254,7 +214,6 @@
     <string name="privacy_delete_title">Удаление</string>
     <string name="privacy_delete_text">Встречу можно удалить из архива. Кнопка «Удалить аккаунт» в профиле стирает аккаунт и все встречи без возможности восстановления.</string>
     <string name="privacy_change_password">Сменить пароль</string>
-    <string name="privacy_change_password_hint">Код для смены пароля придёт на %1$s. После смены остальные устройства выйдут из аккаунта.</string>
 
     <string name="help_write_support">Написать в поддержку</string>
     <string name="help_support_hint">Или напишите на %1$s — ответим в течение пары дней.</string>
@@ -276,8 +235,6 @@
     <string name="faq_a_offline">Записывать можно без сети: запись сохранится на телефоне и отправится сама, когда интернет появится. Для расшифровки и итогов сеть нужна. Архив встреч открывается и без интернета.</string>
     <!-- Тарифы и минуты -->
     <string name="billing_title">Минуты и тарифы</string>
-    <string name="billing_month_left">Бесплатных осталось</string>
-    <string name="billing_minutes_of">%1$d из %2$d мин</string>
     <string name="billing_bonus">Купленные минуты</string>
     <string name="billing_minutes">%1$d мин</string>
     <string name="billing_order_hint">Сначала тратятся бесплатные минуты, потом купленные. Лимит бесплатных обновится 1-го числа следующего месяца, купленные не сгорают.</string>
@@ -295,7 +252,6 @@
     <string name="billing_paid_minutes">Оплачено: +%1$d минут на счёте</string>
     <string name="billing_canceled">Оплата отменена, деньги не списаны</string>
     <string name="billing_still_pending">Оплата ещё обрабатывается. Минуты появятся, как только банк подтвердит платёж.</string>
-    <string name="profile_billing">Минуты и тарифы</string>
     <string name="profile_bonus">+ %1$d купленных мин</string>
     <!-- Знакомство с приложением -->
     <string name="onboarding_skip">Пропустить</string>
@@ -309,5 +265,4 @@
     <string name="onboarding_docs_text">Повестка, договор или презентация помогают точнее распознать названия и имена. Добавили позже — пересчитайте итоги.</string>
     <string name="onboarding_share_title">Делитесь протоколом</string>
     <string name="onboarding_share_text">Отправьте итоги текстом, в Word или PDF. 20 минут записи в месяц бесплатно.</string>
-    <string name="help_show_onboarding">Как пользоваться приложением</string>
 </resources>

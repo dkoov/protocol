@@ -1,5 +1,8 @@
 package ru.protokol.app.data.remote
 
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
@@ -7,18 +10,15 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.protokol.app.core.network.ProtokolApi
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import ru.protokol.app.core.network.ProtokolApi
 import ru.protokol.app.core.network.dto.TaskEditRequest
 import ru.protokol.app.core.network.dto.TaskPatchRequest
-import java.time.LocalDate
 import ru.protokol.app.core.network.mapper.toDomain
 import ru.protokol.app.core.network.runApi
 import ru.protokol.app.domain.model.Task
 import ru.protokol.app.domain.repository.TaskRepository
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private const val PAGE_SIZE = 200
 
@@ -48,10 +48,10 @@ class RemoteTaskRepository @Inject constructor(
 
     override suspend fun setDone(taskId: String, isDone: Boolean): Result<Unit> {
         val before = tasks.value?.get(taskId) ?: return Result.success(Unit)
-        tasks.update { it.orEmpty() + (taskId to before.copy(isDone = isDone)) }
+        cacheTask(taskId, before.copy(isDone = isDone))
         return runApi { api.updateTask(taskId, TaskPatchRequest(isDone = isDone)) }
-            .map { dto -> tasks.update { it.orEmpty() + (taskId to dto.toDomain()) } }
-            .onFailure { tasks.update { it.orEmpty() + (taskId to before) } }
+            .map { dto -> cacheTask(taskId, dto.toDomain()) }
+            .onFailure { cacheTask(taskId, before) }
     }
 
     override suspend fun editTask(taskId: String, title: String, assignee: String, dueDate: LocalDate?): Result<Unit> =
@@ -64,7 +64,7 @@ class RemoteTaskRepository @Inject constructor(
                     dueDate = dueDate?.let { JsonPrimitive(it.toString()) } ?: JsonNull,
                 ),
             )
-        }.map { dto -> tasks.update { it.orEmpty() + (taskId to dto.toDomain()) } }
+        }.map { dto -> cacheTask(taskId, dto.toDomain()) }
 
     override suspend fun refreshForMeeting(meetingId: String): Result<Unit> =
         runApi { api.getMeetingTasks(meetingId) }.map { page ->
@@ -85,16 +85,16 @@ class RemoteTaskRepository @Inject constructor(
 
     private suspend fun refreshAll() {
         runApi {
-            val all = mutableListOf<Task>()
-            var cursor: String? = null
-            do {
+            loadAllPages { cursor ->
                 val page = api.getTasks(cursor = cursor, limit = PAGE_SIZE)
-                all += page.items.map { it.toDomain() }
-                cursor = page.nextCursor
-            } while (cursor != null)
-            all
+                Page(page.items.map { it.toDomain() }, page.nextCursor)
+            }
         }.onSuccess { list -> tasks.value = list.associateBy { it.id } }
             .onFailure { tasks.update { it ?: emptyMap() } }
+    }
+
+    private fun cacheTask(taskId: String, task: Task) {
+        tasks.update { it.orEmpty() + (taskId to task) }
     }
 
     private fun merge(list: List<Task>) {
@@ -103,5 +103,5 @@ class RemoteTaskRepository @Inject constructor(
 
     /** Активные по сроку (без срока — в конце), потом по названию. */
     private fun Collection<Task>.sorted(): List<Task> =
-        sortedWith(compareBy<Task, java.time.LocalDate?>(nullsLast()) { it.dueDate }.thenBy { it.title })
+        sortedWith(compareBy<Task, LocalDate?>(nullsLast()) { it.dueDate }.thenBy { it.title })
 }

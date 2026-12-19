@@ -13,7 +13,7 @@ private val TimeFormatter = DateTimeFormatter.ofPattern("HH:mm", RuLocale)
 private val DayMonthFormatter = DateTimeFormatter.ofPattern("d MMMM", RuLocale)
 private val ShortDayMonthFormatter = DateTimeFormatter.ofPattern("d MMM", RuLocale)
 
-/** 754 сек → «12 мин», 3900 сек → «1 ч 5 мин». */
+/** 754 сек → «13 мин», 3900 сек → «1 ч 5 мин». */
 @Composable
 fun formatDuration(seconds: Int): String {
     val minutes = (seconds + 59) / 60
@@ -54,3 +54,12 @@ fun formatMeetingDate(dateTime: LocalDateTime): String {
         else -> "${date.format(DayMonthFormatter)}, $time"
     }
 }
+
+private val WordSeparator = Regex("""\s+""")
+
+internal fun initials(name: String): String = name.trim()
+    .split(WordSeparator)
+    .filter { it.isNotBlank() }
+    .take(2)
+    .joinToString("") { it.first().uppercase() }
+    .ifEmpty { "?" }
