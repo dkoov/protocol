@@ -1,32 +1,40 @@
 package ru.protokol.app.feature.meetings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.EventNote
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -34,8 +42,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.protokol.app.R
 import ru.protokol.app.core.designsystem.Dimens
 import ru.protokol.app.core.designsystem.ProtokolTheme
+import ru.protokol.app.core.designsystem.ProtokolType
+import ru.protokol.app.core.designsystem.Radius
+import ru.protokol.app.core.designsystem.component.EmptyState
 import ru.protokol.app.core.designsystem.component.MeetingRow
-import ru.protokol.app.core.designsystem.component.SectionHeader
+import ru.protokol.app.core.designsystem.component.PChip
+import ru.protokol.app.core.designsystem.component.ScreenTitle
+import ru.protokol.app.core.designsystem.component.SectionLabel
 import ru.protokol.app.data.fake.FakeData
 
 @Composable
@@ -52,6 +65,7 @@ fun MeetingsScreen(
     )
 }
 
+/** Экран «Встречи» (макет 07): заголовок, поиск, чипы-фильтры и встречи по датам. */
 @Composable
 private fun MeetingsContent(
     state: MeetingsUiState,
@@ -59,105 +73,129 @@ private fun MeetingsContent(
     onFilterChange: (MeetingsFilter) -> Unit,
     onMeetingClick: (String) -> Unit,
 ) {
-    Column(
-        Modifier
+    LazyColumn(
+        modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding(),
+        // Снизу место под плавающее меню.
+        contentPadding = PaddingValues(
+            start = Dimens.ScreenPadding,
+            end = Dimens.ScreenPadding,
+            top = 20.dp,
+            bottom = Dimens.TabBarClearance,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Dimens.ItemSpacing),
     ) {
-        Column(Modifier.padding(horizontal = Dimens.ScreenPadding)) {
-            Text(
-                stringResource(R.string.meetings_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+        item(key = "title") {
+            ScreenTitle(stringResource(R.string.meetings_title))
+        }
+        item(key = "search") {
+            SearchField(
+                query = state.query,
+                onQueryChange = onQueryChange,
+                placeholder = stringResource(R.string.meetings_search_hint),
+                modifier = Modifier.padding(top = 8.dp),
             )
-            SearchField(query = state.query, onQueryChange = onQueryChange)
+        }
+        item(key = "filters") {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = 4.dp),
             ) {
                 MeetingsFilter.entries.forEach { filter ->
-                    FilterChip(
+                    PChip(
+                        text = stringResource(filter.labelRes),
                         selected = state.filter == filter,
                         onClick = { onFilterChange(filter) },
-                        label = { Text(stringResource(filter.labelRes), style = MaterialTheme.typography.labelMedium) },
-                        shape = MaterialTheme.shapes.small,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = state.filter == filter,
-                            borderColor = ProtokolTheme.colors.line,
-                            selectedBorderColor = Color.Transparent,
-                        ),
                     )
                 }
             }
         }
 
         if (state.isEmpty) {
-            Text(
-                stringResource(R.string.meetings_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = ProtokolTheme.colors.textSecondary,
-                modifier = Modifier.padding(Dimens.ScreenPadding),
-            )
+            item(key = "empty") {
+                val searching = state.query.isNotBlank() || state.filter != MeetingsFilter.ALL
+                EmptyState(
+                    icon = if (searching) Icons.Outlined.SearchOff else Icons.AutoMirrored.Outlined.EventNote,
+                    title = stringResource(if (searching) R.string.meetings_empty else R.string.meetings_empty_none_title),
+                    text = stringResource(if (searching) R.string.meetings_empty_found_text else R.string.meetings_empty_none_text),
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+            }
         }
 
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = Dimens.ScreenPadding, vertical = 8.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            state.groups.forEach { group ->
-                item(key = "header_${group.group}") {
-                    SectionHeader(
-                        title = stringResource(group.group.labelRes),
-                        uppercase = true,
-                        modifier = Modifier.padding(top = 14.dp, bottom = 2.dp),
-                    )
-                }
-                items(group.meetings, key = { it.id }) { meeting ->
-                    MeetingRow(meeting = meeting, onClick = { onMeetingClick(meeting.id) })
-                    HorizontalDivider(color = ProtokolTheme.colors.line)
-                }
+        state.groups.forEach { group ->
+            item(key = "header_${group.group}") {
+                SectionLabel(
+                    stringResource(group.group.labelRes),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                )
+            }
+            items(group.meetings, key = { it.id }) { meeting ->
+                MeetingRow(meeting = meeting, onClick = { onMeetingClick(meeting.id) })
             }
         }
     }
 }
 
+/**
+ * Поле поиска из макета: подложка field, скругление 14, лупа слева, крестик «очистить» справа.
+ * Используется и на экране встречи (поиск по расшифровке).
+ */
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
-    TextField(
+internal fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val c = ProtokolTheme.colors
+    BasicTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(R.string.meetings_search_hint), style = MaterialTheme.typography.bodyMedium) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-        trailingIcon = if (query.isNotEmpty()) {
-            {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
+        singleLine = true,
+        textStyle = ProtokolType.body.copy(color = c.ink),
+        cursorBrush = SolidColor(c.ink),
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(c.field, RoundedCornerShape(Radius.md))
+                    .padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = c.textMuted, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(placeholder, style = ProtokolType.body, color = c.textSubtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    inner()
+                }
+                if (query.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .clickable { onQueryChange("") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.meetings_cd_clear_search),
+                            tint = c.textMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
-        } else {
-            null
         },
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge,
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth(),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = ProtokolTheme.colors.surfaceSoft,
-            unfocusedContainerColor = ProtokolTheme.colors.surfaceSoft,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            unfocusedLeadingIconColor = ProtokolTheme.colors.textSecondary,
-            focusedLeadingIconColor = ProtokolTheme.colors.textSecondary,
-        ),
     )
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFFF3F7FC, heightDp = 800)
 @Composable
 private fun MeetingsPreview() {
     ProtokolTheme {
@@ -168,5 +206,18 @@ private fun MeetingsPreview() {
             ),
             onQueryChange = {}, onFilterChange = {}, onMeetingClick = {},
         )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF3F7FC)
+@Composable
+private fun MeetingsEmptyPreview() {
+    ProtokolTheme {
+        Column {
+            MeetingsContent(
+                state = MeetingsUiState(isLoading = false),
+                onQueryChange = {}, onFilterChange = {}, onMeetingClick = {},
+            )
+        }
     }
 }

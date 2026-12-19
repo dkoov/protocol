@@ -101,7 +101,7 @@ object Dimens {
     val BlockSpacing = 28.dp
 
     /** Сколько места снизу оставить списку, чтобы последний элемент не прятался под плавающим меню. */
-    val TabBarClearance = 112.dp
+    val TabBarClearance = 140.dp
 }
 
 private val LocalProtokolColors = staticCompositionLocalOf { ProtokolColors() }

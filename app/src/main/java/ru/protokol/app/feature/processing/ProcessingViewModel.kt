@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.protokol.app.core.ui.toUiMessage
 import ru.protokol.app.domain.model.MeetingStatus
 import ru.protokol.app.domain.repository.MeetingRepository
 import ru.protokol.app.navigation.ProcessingRoute
@@ -42,7 +43,7 @@ class ProcessingViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val meeting = meetingRepository.observeMeeting(meetingId).filterNotNull().first()
-            _uiState.update { it.copy(meetingTitle = meeting.title) }
+            _uiState.update { it.copy(meetingTitle = meeting.title, durationSec = meeting.durationSec) }
         }
         viewModelScope.launch { follow() }
         // Файл не загрузился окончательно (например, формат не принят) — сервер об этом не знает,
@@ -81,4 +82,17 @@ class ProcessingViewModel @Inject constructor(
     }
 
     fun onNavigated() = _uiState.update { it.copy(isDone = false) }
+
+    /** «Удалить запись» на экране ошибки: встреча удаляется с сервера и с телефона. */
+    fun onDelete() {
+        if (_uiState.value.isDeleting) return
+        _uiState.update { it.copy(isDeleting = true) }
+        viewModelScope.launch {
+            meetingRepository.deleteMeeting(meetingId)
+                .onSuccess { _uiState.update { it.copy(isDeleting = false, isDeleted = true) } }
+                .onFailure { e -> _uiState.update { it.copy(isDeleting = false, error = e.toUiMessage()) } }
+        }
+    }
+
+    fun onErrorShown() = _uiState.update { it.copy(error = null) }
 }

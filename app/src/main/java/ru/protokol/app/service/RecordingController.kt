@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
+import ru.protokol.app.domain.model.LocalFile
 import java.io.File
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -27,6 +28,17 @@ data class RecordingState(
     /** Готовый файл после остановки; null, если запись не удалась. */
     val result: RecordedAudio? = null,
     val failed: Boolean = false,
+)
+
+/**
+ * Что пользователь ввёл во время записи: название, метки, документы. Живёт здесь, а не в экране,
+ * чтобы не пропасть, когда с экрана записи ушли (запись при этом продолжается).
+ */
+data class RecordingSession(
+    val title: String = "",
+    /** Таймкоды меток, мс. */
+    val marks: List<Long> = emptyList(),
+    val documents: List<LocalFile> = emptyList(),
 )
 
 data class RecordedAudio(
@@ -47,6 +59,24 @@ class RecordingController @Inject constructor(
     private val _state = MutableStateFlow(RecordingState())
     val state: StateFlow<RecordingState> = _state.asStateFlow()
 
+    private val _session = MutableStateFlow(RecordingSession())
+    val session: StateFlow<RecordingSession> = _session.asStateFlow()
+
+    fun setTitle(title: String) = _session.update { it.copy(title = title) }
+
+    fun addMark(atMs: Long) = _session.update { it.copy(marks = it.marks + atMs) }
+
+    fun addDocument(file: LocalFile) = _session.update { it.copy(documents = it.documents + file) }
+
+    /**
+     * Встреча создана — запись и введённое забываем (файлы теперь у встречи).
+     * После этого следующий заход на экран записи начнёт новую запись.
+     */
+    fun finishSession() {
+        _state.value = RecordingState()
+        _session.value = RecordingSession()
+    }
+
     fun start() {
         if (_state.value.isRecording) return
         _state.value = RecordingState()
@@ -64,11 +94,12 @@ class RecordingController @Inject constructor(
         return withTimeoutOrNull(5_000) { state.first { !it.isRecording } }?.result
     }
 
-    /** Отменяет запись и удаляет файл (кнопка «закрыть» на экране записи). */
+    /** Отменяет запись: удаляет файл записи и выбранные документы. */
     suspend fun cancel() {
         val audio = stop()
         (audio?.path ?: _state.value.filePath)?.let { File(it).delete() }
-        _state.value = RecordingState()
+        _session.value.documents.forEach { File(it.path).delete() }
+        finishSession()
     }
 
     // ---- вызывается из сервиса ----

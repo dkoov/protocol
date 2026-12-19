@@ -7,31 +7,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import ru.protokol.app.R
+import ru.protokol.app.core.datastore.UserPreferencesDataSource
 import ru.protokol.app.core.files.LocalFiles
 import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
-import ru.protokol.app.domain.model.LocalFile
 import ru.protokol.app.domain.repository.MeetingRepository
-import ru.protokol.app.service.RecordedAudio
 import ru.protokol.app.service.RecordingController
 import ru.protokol.app.worker.UploadWorker
+import java.io.File
 import javax.inject.Inject
 
-private const val WAVE_BARS = 48
 private const val MIN_DURATION_MS = 1_000L
 
 /**
- * Экран записи. Сам звук пишет [ru.protokol.app.service.RecordingService], здесь — только
- * отображение и сценарий «Завершить»: остановить запись → создать встречу на сервере →
+ * Экран записи. Сам звук пишет [ru.protokol.app.service.RecordingService], а название, метки и документы
+ * хранит [RecordingController] — с экрана можно уйти, запись продолжится, а при возврате всё на месте.
+ * Здесь — отображение и сценарий «Завершить»: остановить запись → создать встречу на сервере →
  * поставить загрузку файла в очередь → перейти на экран обработки.
  */
 @HiltViewModel
@@ -40,46 +37,60 @@ class RecorderViewModel @Inject constructor(
     private val recorder: RecordingController,
     private val meetingRepository: MeetingRepository,
     private val localFiles: LocalFiles,
+    prefs: UserPreferencesDataSource,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(RecorderUiState(amplitudes = List(WAVE_BARS) { 0.05f }))
+    private val _uiState = MutableStateFlow(RecorderUiState())
     val uiState: StateFlow<RecorderUiState> = _uiState.asStateFlow()
-
-    /** Готовый файл, для которого не удалось создать встречу (нет сети) — для повтора. */
-    private var pending: RecordedAudio? = null
-    private var finished = false
-    private val documents = mutableListOf<LocalFile>()
 
     init {
         viewModelScope.launch {
-            var lastElapsed = -1L
             recorder.state.collect { rec ->
                 _uiState.update { s ->
-                    val newBar = rec.isRecording && rec.elapsedMs != lastElapsed
                     s.copy(
-                        elapsedMs = if (rec.isRecording) rec.elapsedMs else s.elapsedMs,
+                        // После остановки показываем итоговую длительность, а не ноль.
+                        elapsedMs = when {
+                            rec.isRecording -> rec.elapsedMs
+                            rec.result != null -> rec.result.durationMs
+                            else -> s.elapsedMs
+                        },
                         isRecording = rec.isRecording,
                         isPaused = rec.isPaused,
-                        amplitudes = if (newBar) (s.amplitudes + rec.amplitude.coerceAtLeast(0.05f)).takeLast(WAVE_BARS) else s.amplitudes,
+                        startedAt = rec.startedAt ?: s.startedAt,
+                        level = rec.amplitude,
                         error = if (rec.failed && !s.isFinishing) UiMessage.Res(R.string.error_recording) else s.error,
                     )
                 }
-                lastElapsed = rec.elapsedMs
             }
+        }
+        viewModelScope.launch {
+            recorder.session.collect { session ->
+                _uiState.update {
+                    it.copy(
+                        title = session.title,
+                        marks = session.marks,
+                        documentNames = session.documents.map { d -> d.displayName },
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            prefs.transcriptionLanguage.collect { language -> _uiState.update { it.copy(language = language) } }
         }
     }
 
+    /** Запись уже идёт (вернулись на экран) или ждёт отправки — новую не начинаем. */
     fun onPermissionResult(granted: Boolean) {
+        val rec = recorder.state.value
+        if (rec.isRecording || rec.result != null) return
         if (!granted) {
             _uiState.update { it.copy(error = UiMessage.Res(R.string.error_mic_permission)) }
             return
         }
-        if (!recorder.state.value.isRecording && pending == null) {
-            recorder.start()
-        }
+        recorder.start()
     }
 
-    fun onTitleChange(value: String) = _uiState.update { it.copy(title = value) }
+    fun onTitleChange(value: String) = recorder.setTitle(value)
 
     fun onTogglePause() {
         val rec = recorder.state.value
@@ -87,17 +98,16 @@ class RecorderViewModel @Inject constructor(
         if (rec.isPaused) recorder.resume() else recorder.pause()
     }
 
-    fun onMark() = _uiState.update { it.copy(marks = it.marks + it.elapsedMs) }
+    fun onMark() {
+        if (recorder.state.value.isRecording) recorder.addMark(recorder.state.value.elapsedMs)
+    }
 
     /** Документ к встрече можно выбрать до записи и прямо во время неё. */
     fun onDocumentPicked(uri: Uri?) {
         if (uri == null) return
         viewModelScope.launch {
             runCatching { localFiles.importDocument(uri) }
-                .onSuccess { file ->
-                    documents += file
-                    _uiState.update { it.copy(documentNames = documents.map { d -> d.displayName }) }
-                }
+                .onSuccess { file -> recorder.addDocument(file) }
                 .onFailure { e -> _uiState.update { it.copy(error = e.toUiMessage()) } }
         }
     }
@@ -106,55 +116,43 @@ class RecorderViewModel @Inject constructor(
         if (_uiState.value.isFinishing) return
         _uiState.update { it.copy(isFinishing = true, error = null, canRetry = false) }
         viewModelScope.launch {
-            val audio = pending ?: recorder.stop()
+            // Уже остановленная запись (встречу не создали — нет сети) отдаётся повторно.
+            val audio = recorder.stop()
             if (audio == null || audio.durationMs < MIN_DURATION_MS) {
+                audio?.let { File(it.path).delete() }
+                recorder.finishSession()
                 _uiState.update { it.copy(isFinishing = false, error = UiMessage.Res(R.string.error_recording_too_short)) }
                 return@launch
             }
-            val state = _uiState.value
+            val session = recorder.session.value
             meetingRepository.createMeeting(
-                title = state.title.trim().ifBlank { defaultTitle },
+                title = session.title.trim().ifBlank { defaultTitle },
                 startedAt = audio.startedAt,
                 durationSec = (audio.durationMs / 1000).toInt().coerceAtLeast(1),
-                marks = state.marks,
+                marks = session.marks,
                 audioPath = audio.path,
             ).onSuccess { id ->
-                pending = null
-                finished = true
+                recorder.finishSession()
                 // Документы отправляем до аудио: обработка начнётся, когда загрузится запись, и уже их увидит.
-                val failed = documents.count { doc -> meetingRepository.addDocument(id, doc).isFailure }
-                documents.clear()
+                val failed = session.documents.count { doc -> meetingRepository.addDocument(id, doc).isFailure }
                 if (failed > 0) {
                     Toast.makeText(context, R.string.error_documents_upload, Toast.LENGTH_LONG).show()
                 }
                 UploadWorker.enqueue(context, id)
                 _uiState.update { it.copy(finishedMeetingId = id) }
             }.onFailure { e ->
-                pending = audio
                 _uiState.update { it.copy(isFinishing = false, error = e.toUiMessage(), canRetry = true) }
             }
         }
     }
 
-    /** Крестик: запись отменяется, файл удаляется. */
-    fun onCancel() {
-        finished = true
+    /** «Отменить запись» (после подтверждения): запись останавливается, файл и документы удаляются. */
+    fun onCancel(onDone: () -> Unit) {
         viewModelScope.launch {
             recorder.cancel()
-            pending?.let { java.io.File(it.path).delete() }
-            pending = null
-            documents.forEach { java.io.File(it.path).delete() }
-            documents.clear()
+            onDone()
         }
     }
 
     fun onNavigated() = _uiState.update { it.copy(finishedMeetingId = null) }
-
-    override fun onCleared() {
-        // Ушли с экрана системной кнопкой «назад», не завершив запись, — не оставляем микрофон включённым.
-        if (!finished && recorder.state.value.isRecording) {
-            @Suppress("OPT_IN_USAGE")
-            kotlinx.coroutines.GlobalScope.launch { withContext(NonCancellable) { recorder.cancel() } }
-        }
-    }
 }

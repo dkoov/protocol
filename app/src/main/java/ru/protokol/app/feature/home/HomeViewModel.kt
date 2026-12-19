@@ -19,6 +19,7 @@ import ru.protokol.app.core.ui.UiMessage
 import ru.protokol.app.core.ui.toUiMessage
 import ru.protokol.app.domain.repository.AuthRepository
 import ru.protokol.app.domain.repository.MeetingRepository
+import ru.protokol.app.service.RecordingController
 import ru.protokol.app.worker.UploadWorker
 import java.io.File
 import java.time.LocalDateTime
@@ -32,6 +33,7 @@ class HomeViewModel @Inject constructor(
     authRepository: AuthRepository,
     private val meetingRepository: MeetingRepository,
     private val localFiles: LocalFiles,
+    recorder: RecordingController,
 ) : ViewModel() {
 
     private data class ImportState(
@@ -46,13 +48,18 @@ class HomeViewModel @Inject constructor(
         authRepository.currentUser,
         meetingRepository.observeMeetings(),
         import,
-    ) { user, meetings, imp ->
+        recorder.state,
+        recorder.session,
+    ) { user, meetings, imp, rec, session ->
         HomeUiState(
             userName = user?.name.orEmpty(),
             recentMeetings = meetings.take(RECENT_COUNT),
             isImporting = imp.isImporting,
             error = imp.error,
             importedMeetingId = imp.meetingId,
+            isRecording = rec.isRecording,
+            recordingTitle = session.title.trim(),
+            recordingElapsedMs = rec.elapsedMs,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 

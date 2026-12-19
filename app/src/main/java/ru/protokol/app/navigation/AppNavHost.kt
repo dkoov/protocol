@@ -36,6 +36,7 @@ import ru.protokol.app.feature.processing.ProcessingScreen
 import ru.protokol.app.feature.profile.ProfileScreen
 import ru.protokol.app.feature.recorder.RecorderScreen
 import ru.protokol.app.feature.settings.SettingsScreen
+import ru.protokol.app.feature.settings.SettingsSection
 import ru.protokol.app.feature.tasks.TasksScreen
 
 @Composable
@@ -144,10 +145,11 @@ fun AppNavHost(
             }
             composable<HomeRoute> {
                 HomeScreen(
-                    onStartRecording = { navController.navigate(RecorderRoute) },
+                    onStartRecording = { navController.navigate(RecorderRoute) { launchSingleTop = true } },
                     onMeetingClick = { navController.navigate(MeetingDetailsRoute(it)) },
                     onAllMeetings = { navController.navigateToTopLevel(TopLevelDestination.MEETINGS) },
                     onProfileClick = { navController.navigateToTopLevel(TopLevelDestination.PROFILE) },
+                    onNotificationsClick = { navController.navigate(SettingsRoute(SettingsSection.NOTIFICATIONS.name)) },
                     onImported = { meetingId -> navController.navigate(ProcessingRoute(meetingId)) },
                 )
             }
@@ -194,6 +196,12 @@ fun AppNavHost(
             composable<ProcessingRoute> {
                 ProcessingScreen(
                     onClose = { navController.popBackStack() },
+                    onRecordAgain = {
+                        navController.navigate(RecorderRoute) {
+                            popUpTo<ProcessingRoute> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                     onDone = { meetingId ->
                         navController.navigate(MeetingDetailsRoute(meetingId)) {
                             popUpTo<ProcessingRoute> { inclusive = true }
