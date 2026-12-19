@@ -19,6 +19,7 @@
     <string name="nav_meetings">Встречи</string>
     <string name="nav_tasks">Задачи</string>
     <string name="nav_profile">Профиль</string>
+    <string name="nav_record">Запись</string>
 
     <!-- Вход / регистрация -->
     <string name="auth_tagline">Записывайте, расшифровывайте\nи структурируйте встречи</string>
@@ -77,6 +78,17 @@
     <string name="status_summarizing">Итоги</string>
     <string name="status_ready">Готово</string>
     <string name="status_failed">Ошибка</string>
+    <string name="stage_uploading">Отправляем запись</string>
+    <string name="stage_queued">В очереди на обработку</string>
+    <string name="stage_transcribing">Расшифровываем речь</string>
+    <string name="stage_diarizing">Разделяем по голосам</string>
+    <string name="stage_summarizing">Пишем итоги и задачи</string>
+    <plurals name="people_count">
+        <item quantity="one">%1$d чел.</item>
+        <item quantity="few">%1$d чел.</item>
+        <item quantity="many">%1$d чел.</item>
+        <item quantity="other">%1$d чел.</item>
+    </plurals>
 
     <!-- Запись -->
     <string name="recorder_default_title">Новая встреча</string>

@@ -2,39 +2,32 @@ package ru.protokol.app.core.designsystem
 
 import androidx.compose.ui.graphics.Color
 
-// Бренд
-val Indigo = Color(0xFF4F46E5)
-val Violet = Color(0xFF7C3AED)
+// Токены из макета Figma («20 Styles - Стили»). Имена совпадают с макетом.
+val Background = Color(0xFFF3F7FC) // фон экранов
+val Surface = Color(0xFFFFFFFF) // карточки, таб-бар
+val Field = Color(0xFFEAF0F8) // поля, сегменты, теги
+val Surface2 = Color(0xFFDEE7F2) // скелетоны, подложки
+val Border = Color(0xFFDCE5F0) // рамки и разделители
+val Ink = Color(0xFF111318) // текст, главные кнопки, тёмные карточки
+val TextMuted = Color(0xFF5F6675) // второстепенный текст
+val TextSubtle = Color(0xFF98A1B0) // плейсхолдеры, неактивное
+val Accent = Color(0xFF2B308B) // микрофон, прогресс, активное
+val AccentPressed = Color(0xFF1F2370)
+val AccentSoft = Color(0xFFE6E7F5) // подложка иконок и подсказок
+val Danger = Color(0xFFD63B3B) // запись, просрочено, удаление
+val DangerPressed = Color(0xFFB52E2E)
+val DangerSoft = Color(0xFFFBEAEA) // подложка опасного
+val Success = Color(0xFF2E8B57) // «Готово», выполнено
+val SuccessSoft = Color(0xFFE4F3EA)
+val InkPressed = Color(0xFF2A2D35)
 
-// Светлая палитра
-val TextPrimaryLight = Color(0xFF12142A)
-val TextSecondaryLight = Color(0xFF6A6F85)
-val BackgroundLight = Color(0xFFFBFBFD)
-val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceSoftLight = Color(0xFFF4F5FA)
-val LineLight = Color(0xFFE4E6EF)
-
-// Тёмная палитра (заготовка, будет уточнена дизайнером)
-val IndigoDark = Color(0xFF8B85FF)
-val VioletDark = Color(0xFFA78BFA)
-val TextPrimaryDark = Color(0xFFECEDF5)
-val TextSecondaryDark = Color(0xFF9EA2B8)
-val BackgroundDark = Color(0xFF0E1020)
-val SurfaceDark = Color(0xFF171A2E)
-val SurfaceSoftDark = Color(0xFF1F2238)
-val LineDark = Color(0xFF2C3050)
-
-// Семантические
-val Success = Color(0xFF16A34A)
-val Danger = Color(0xFFE5484D)
-
-// Цвета спикеров (по кругу)
+// Цвета аватаров и спикеров (по кругу): тёмно-синий, сиреневый, чёрный, мягкий синий.
 val SpeakerColors = listOf(
-    Color(0xFF4F46E5),
-    Color(0xFF0EA5E9),
-    Color(0xFF16A34A),
-    Color(0xFFDB2777),
-    Color(0xFFD97706),
+    Color(0xFF2B308B),
+    Color(0xFF6A72D2),
+    Color(0xFF111318),
+    Color(0xFF4E57D6),
+    Color(0xFF98A2E6),
 )
 
 fun speakerColor(index: Int): Color = SpeakerColors[index.mod(SpeakerColors.size)]
