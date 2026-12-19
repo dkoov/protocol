@@ -5,7 +5,7 @@ info:
   version: 0.1.0
   summary: Сервер приложения «Протокол» — запись совещаний, расшифровка, итоги и задачи.
   description: |
-    Контракт между Android-клиентом (`app/`) и бэкендом (`backend/`, FastAPI).
+    Контракт между Android-приложением protocol и сервером protocol-backend на FastAPI.
 
     ## Сценарий
     1. Пользователь регистрируется или входит, получает пару токенов.
@@ -22,17 +22,17 @@ info:
     - Все даты и время — ISO 8601 в UTC (`2026-11-17T10:00:00Z`). Даты без времени — `YYYY-MM-DD`.
     - Длительности — целые секунды (`durationSec`), позиции в аудио — миллисекунды (`startMs`).
     - Идентификаторы — UUID v4 в виде строки.
-    - Авторизация — `Authorization: Bearer <accessToken>` для всех методов, кроме `/auth/*`.
+    - Авторизация — `Authorization: Bearer <accessToken>` для защищённых запросов. У открытых методов в схеме указано `security: []`.
     - Ошибки — всегда объект `Error` с машинным `code` и человекочитаемым `message`.
-    - Списки отдаются с курсорной пагинацией (`nextCursor`), по умолчанию 50 элементов.
+    - Списки отдаются с курсорной пагинацией (`nextCursor`), по умолчанию 50 встреч или задач, 500 реплик расшифровки.
 
 servers:
   - url: http://10.0.2.2:8000/v1
     description: Локальный сервер из эмулятора Android
   - url: http://localhost:8000/v1
     description: Локальный сервер
-  - url: https://api.protokol.example/v1
-    description: Продакшен (адрес будет заменён)
+  - url: https://dkoov.ru/protokol/v1
+    description: Сервер приложения
 
 tags:
   - name: auth
@@ -45,6 +45,10 @@ tags:
     description: Расшифровка и спикеры
   - name: tasks
     description: Задачи, извлечённые из встреч
+  - name: documents
+    description: Документы к встрече, на которые опирается нейросеть
+  - name: billing
+    description: Пакеты минут и оплата
 
 security:
   - bearerAuth: []
@@ -56,7 +60,10 @@ paths:
       tags: [auth]
       operationId: register
       summary: Регистрация
-      description: Создаёт пользователя и сразу возвращает токены. Требуется согласие на обработку данных.
+      description: |
+        Создаёт пользователя. Требуется согласие на обработку данных.
+        Если на сервере включено подтверждение почты, ответ — `202` и на почту уходит 6-значный код;
+        войти можно после `POST /auth/email/verify`. Неподтверждённую регистрацию можно повторить.
       security: []
       requestBody:
         required: true
@@ -71,6 +78,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
+        '202':
+          description: Нужно подтвердить почту кодом из письма
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterPending'
         '409':
           description: Email уже занят
           content:
@@ -107,8 +120,201 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example: { code: invalid_credentials, message: Неверный email или пароль }
+        '403':
+          description: Почта не подтверждена — сервер заново отправил код
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: email_not_verified, message: 'Подтвердите почту: мы отправили код на anna@example.ru' }
         '422':
           $ref: '#/components/responses/ValidationError'
+
+  /auth/email/verify:
+    post:
+      tags: [auth]
+      operationId: verifyEmail
+      summary: Подтвердить почту кодом из письма
+      description: Код из 6 цифр живёт 15 минут, не больше 5 попыток ввода. После подтверждения — сразу вход.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+      responses:
+        '200':
+          description: Почта подтверждена, вход выполнен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Неверный или устаревший код
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: invalid_code, message: Неверный код }
+
+  /auth/email/resend:
+    post:
+      tags: [auth]
+      operationId: resendVerificationCode
+      summary: Отправить код ещё раз
+      description: Не чаще раза в минуту.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '204':
+          description: Код отправлен (или почта уже подтверждена)
+        '429':
+          description: Слишком часто
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: too_many_requests, message: Новый код можно запросить через 42 с }
+
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      summary: Код для сброса пароля на почту
+      description: Отвечает одинаково, есть такой адрес или нет, — чтобы нельзя было перебирать почты.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '204':
+          description: Если адрес зарегистрирован, код отправлен
+        '429':
+          description: Слишком часто
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Новый пароль по коду из письма
+      description: Все прежние сессии пользователя завершаются. После сброса — сразу вход.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Пароль изменён, вход выполнен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Неверный или устаревший код
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/providers:
+    get:
+      tags: [auth]
+      operationId: getAuthProviders
+      summary: Какие способы входа включены
+      security: []
+      responses:
+        '200':
+          description: Включённые способы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthProviders'
+
+  /auth/oauth/{provider}/start:
+    parameters:
+      - $ref: '#/components/parameters/OAuthProvider'
+    get:
+      tags: [auth]
+      operationId: oauthStart
+      summary: Начать вход через Яндекс ID
+      description: |
+        Открывается в браузере. Сервер создаёт state и секретный code_verifier (PKCE) и перенаправляет
+        на страницу входа Яндекса. Секрет приложения хранится только на сервере.
+      security: []
+      responses:
+        '302':
+          description: Переход на страницу входа провайдера
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /auth/oauth/{provider}/callback:
+    parameters:
+      - $ref: '#/components/parameters/OAuthProvider'
+    get:
+      tags: [auth]
+      operationId: oauthCallback
+      summary: Возврат от провайдера (вызывает браузер)
+      description: |
+        Сервер меняет код провайдера на пользователя (находит по привязке или по подтверждённой почте,
+        иначе создаёт) и отдаёт страницу, которая открывает приложение по ссылке
+        `protokol://auth?code=<одноразовый код>` или `protokol://auth?error=<текст>`.
+      security: []
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: HTML-страница возврата в приложение
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /auth/oauth/exchange:
+    post:
+      tags: [auth]
+      operationId: oauthExchange
+      summary: Обменять одноразовый код из ссылки на токены
+      description: Код живёт 3 минуты и работает один раз.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  minLength: 10
+                  maxLength: 200
+      responses:
+        '200':
+          description: Вход выполнен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /auth/refresh:
     post:
@@ -183,6 +389,97 @@ paths:
       responses:
         '204':
           description: Аккаунт удалён
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [users]
+      operationId: updateCurrentUser
+      summary: Сменить имя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Пользователь с новым именем
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /users/me/email:
+    post:
+      tags: [users]
+      operationId: changeEmail
+      summary: Сменить почту
+      description: |
+        Если сервер подтверждает почту (`EMAIL_VERIFICATION=true`), на новый адрес уходит код,
+        а почта меняется после `POST /users/me/email/confirm`. Иначе — сразу.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, verificationRequired]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+                  verificationRequired: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Почта уже занята (`email_taken`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/me/email/confirm:
+    post:
+      tags: [users]
+      operationId: confirmEmailChange
+      summary: Подтвердить новую почту кодом из письма
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, minLength: 4, maxLength: 10 }
+      responses:
+        '200':
+          description: Почта сменилась
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Неверный или устаревший код (`invalid_code`, `code_expired`, `no_pending_email`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -328,8 +625,9 @@ paths:
       operationId: uploadMeetingAudio
       summary: Загрузить аудиофайл встречи
       description: |
-        Multipart-загрузка одним файлом. Допустимые форматы: `audio/mp4` (m4a/AAC),
-        `audio/ogg` (Opus), `audio/wav`. Максимум 500 МБ.
+        Multipart-загрузка одним файлом. Допустимые форматы: m4a/mp4 (AAC), mp3, ogg/opus, wav, flac, aac, webm.
+        Если тип в заголовке не указан (`application/octet-stream`), формат определяется по расширению имени файла.
+        Максимум 500 МБ.
 
         После успешной загрузки статус становится `uploaded`, обработка ставится в очередь.
         Повторная загрузка для встречи не в статусе `uploading` отклоняется с `409`.
@@ -347,7 +645,7 @@ paths:
                   description: Аудиофайл записи
             encoding:
               file:
-                contentType: audio/mp4, audio/ogg, audio/wav
+                contentType: audio/mp4, audio/mpeg, audio/ogg, audio/wav, audio/flac, audio/aac, audio/webm
       responses:
         '202':
           description: Файл принят, обработка поставлена в очередь
@@ -379,7 +677,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example: { code: unsupported_media_type, message: Поддерживаются m4a, ogg и wav }
+              example: { code: unsupported_media_type, message: 'Поддерживаются m4a, mp3, ogg, wav, flac, aac и webm' }
 
   /meetings/{meetingId}/status:
     parameters:
@@ -402,6 +700,41 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /meetings/{meetingId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/MeetingId'
+    post:
+      tags: [meetings]
+      operationId: cancelProcessing
+      summary: Остановить обработку
+      description: |
+        Останавливает обработку записи и удаляет встречу. Списываются минуты только за речь,
+        которую ИИ уже распознал (запись распознаётся кусками по 5 минут, округление вверх до минуты);
+        остальные минуты возвращаются. Для встреч в статусе `ready` и `failed` — 409, их удаляют через DELETE.
+      responses:
+        '200':
+          description: Обработка остановлена, встреча удалена
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minutesCharged]
+                properties:
+                  minutesCharged:
+                    type: integer
+                    description: Сколько минут списано за уже распознанную речь
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Обработка уже закончилась
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: not_processing, message: Обработка уже закончилась }
 
   # ---------------------------------------------------------------- transcript
   /meetings/{meetingId}/transcript:
@@ -479,7 +812,265 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  # ---------------------------------------------------------------- documents
+  /meetings/{meetingId}/documents:
+    parameters:
+      - $ref: '#/components/parameters/MeetingId'
+    get:
+      tags: [documents]
+      operationId: listMeetingDocuments
+      summary: Документы встречи
+      responses:
+        '200':
+          description: Документы (без текста, только описание)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MeetingDocument'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [documents]
+      operationId: uploadMeetingDocument
+      summary: Прикрепить документ
+      description: |
+        PDF, DOCX, TXT или MD до 20 МБ. Сервер извлекает из файла текст и хранит только его.
+        Документы, прикреплённые до окончания обработки, используются сразу: термины подсказываются
+        модели расшифровки, текст получает модель итогов. Прикреплённые позже применяются после
+        `POST /meetings/{meetingId}/resummarize`. Не больше 10 документов на встречу.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Документ прикреплён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDocument'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Достигнут лимит документов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: too_many_documents, message: К встрече можно прикрепить не больше 10 документов }
+        '413':
+          description: Файл слишком большой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Формат не поддерживается или в файле нет текста
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: unsupported_document, message: Поддерживаются PDF, DOCX, TXT и MD }
+
+  /meetings/{meetingId}/documents/{documentId}:
+    parameters:
+      - $ref: '#/components/parameters/MeetingId'
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [documents]
+      operationId: deleteMeetingDocument
+      summary: Открепить документ
+      responses:
+        '204':
+          description: Удалено
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /meetings/{meetingId}/export:
+    parameters:
+      - $ref: '#/components/parameters/MeetingId'
+    get:
+      tags: [meetings]
+      operationId: exportMeeting
+      summary: Протокол одним файлом
+      description: |
+        Word или PDF: название, дата, участники, кратко, решения, задачи, ход обсуждения и (по желанию)
+        расшифровка. Имя файла — в `Content-Disposition` (`filename*`, UTF-8).
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [docx, pdf]
+            default: docx
+        - name: transcript
+          in: query
+          description: Добавить полную расшифровку
+          schema:
+            type: boolean
+            default: true
+        - name: tz
+          in: query
+          description: Часовой пояс для даты встречи (IANA), по умолчанию Europe/Moscow
+          schema:
+            type: string
+            maxLength: 64
+            examples: [Europe/Moscow]
+      responses:
+        '200':
+          description: Файл протокола
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Итоги ещё не готовы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: not_ready, message: Протокол ещё не готов }
+
+  /meetings/{meetingId}/resummarize:
+    parameters:
+      - $ref: '#/components/parameters/MeetingId'
+    post:
+      tags: [meetings]
+      operationId: resummarizeMeeting
+      summary: Пересчитать итоги
+      description: |
+        Заново составляет итоги, решения, темы и задачи по готовой расшифровке и текущим документам.
+        Звук заново не распознаётся. Встреча переходит в `summarizing`, дальше — как обычная обработка:
+        клиент опрашивает `/status`. Задачи, извлечённые прошлой обработкой, заменяются новыми;
+        добавленные вручную остаются.
+      responses:
+        '202':
+          description: Пересчёт поставлен в очередь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Встреча ещё не готова
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: not_ready, message: Встреча ещё обрабатывается }
+
   # ---------------------------------------------------------------- tasks
+  # ---------------------------------------------------------------- billing
+  /billing/products:
+    get:
+      tags: [billing]
+      operationId: listProducts
+      summary: Пакеты минут
+      responses:
+        '200':
+          description: Что можно купить
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /billing/payments:
+    post:
+      tags: [billing]
+      operationId: createPayment
+      summary: Начать оплату
+      description: |
+        Создаёт платёж и возвращает `confirmationUrl` — страницу оплаты, которую приложение открывает
+        в браузере. После оплаты браузер возвращает в приложение по ссылке `protokol://billing?payment={id}`,
+        а приложение опрашивает `GET /billing/payments/{paymentId}`. Минуты начисляются один раз,
+        когда платёж переходит в `succeeded`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: Платёж создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          description: Платёжная система не ответила
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /billing/payments/{paymentId}:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [billing]
+      operationId: getPayment
+      summary: Статус платежа
+      description: Пока платёж `pending`, сервер сам уточняет статус у платёжной системы.
+      responses:
+        '200':
+          description: Платёж
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /tasks:
     get:
       tags: [tasks]
@@ -604,6 +1195,13 @@ components:
       bearerFormat: JWT
 
   parameters:
+    OAuthProvider:
+      name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [yandex]
     MeetingId:
       name: meetingId
       in: path
@@ -682,7 +1280,7 @@ components:
     # ------------------------------------------------------------ auth
     RegisterRequest:
       type: object
-      required: [name, email, password, consentGiven]
+      required: [name, email, password, consentGiven, termsAccepted]
       properties:
         name:
           type: string
@@ -700,7 +1298,10 @@ components:
           maxLength: 128
         consentGiven:
           type: boolean
-          description: Согласие на обработку персональных данных. Без `true` регистрация отклоняется.
+          description: Согласие на обработку персональных данных (отдельная галочка). Без `true` регистрация отклоняется.
+        termsAccepted:
+          type: boolean
+          description: Принято пользовательское соглашение (отдельная галочка). Без `true` регистрация отклоняется.
 
     LoginRequest:
       type: object
@@ -727,6 +1328,64 @@ components:
           type: integer
           examples: [3600]
 
+    RegisterPending:
+      type: object
+      required: [verificationRequired, email]
+      properties:
+        verificationRequired:
+          type: boolean
+          const: true
+        email:
+          type: string
+          format: email
+
+    EmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    VerifyEmailRequest:
+      type: object
+      required: [email, code]
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          minLength: 4
+          maxLength: 10
+          examples: ['482913']
+
+    ResetPasswordRequest:
+      type: object
+      required: [email, code, newPassword]
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          minLength: 4
+          maxLength: 10
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+
+    AuthProviders:
+      type: object
+      required: [email, yandex]
+      properties:
+        email:
+          type: boolean
+        yandex:
+          type: boolean
+
     AuthResponse:
       type: object
       required: [user, tokens]
@@ -747,8 +1406,9 @@ components:
         name:
           type: string
         email:
-          type: string
+          type: [string, 'null']
           format: email
+          description: Может отсутствовать, если при входе через Яндекс не дан доступ к почте
         minutesUsed:
           type: integer
           minimum: 0
@@ -757,10 +1417,81 @@ components:
         minutesLimit:
           type: integer
           minimum: 0
-          description: Лимит минут тарифа в месяц
-          examples: [300]
+          description: Бесплатных минут в месяц
+          examples: [15]
+        bonusMinutes:
+          type: integer
+          minimum: 0
+          description: Купленные минуты — не сгорают, тратятся после бесплатных
+          examples: [60]
         createdAt:
           type: string
+          format: date-time
+
+    # ------------------------------------------------------------ billing
+    Product:
+      type: object
+      required: [id, title, description, priceRub, minutes]
+      properties:
+        id:
+          type: string
+          examples: [pack_60]
+        title:
+          type: string
+          examples: [60 минут]
+        description:
+          type: string
+        priceRub:
+          type: integer
+          examples: [139]
+        minutes:
+          type: integer
+          description: Сколько минут добавится на счёт
+
+    ProductList:
+      type: object
+      required: [items, provider]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        provider:
+          type: string
+          enum: ['off', test, yookassa]
+          description: '`off` — оплаты пока нет, цены для справки (POST /billing/payments отвечает 503 payments_unavailable); `test` — учебная оплата без денег'
+
+    CreatePaymentRequest:
+      type: object
+      required: [productId]
+      properties:
+        productId:
+          type: string
+          minLength: 1
+          maxLength: 32
+
+    Payment:
+      type: object
+      required: [id, productId, amountRub, status, confirmationUrl, createdAt, paidAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+        amountRub:
+          type: integer
+        status:
+          type: string
+          enum: [pending, succeeded, canceled]
+        confirmationUrl:
+          type: [string, 'null']
+          format: uri
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
           format: date-time
 
     # ------------------------------------------------------------ meetings
@@ -830,6 +1561,9 @@ components:
             error:
               type: [string, 'null']
               description: Причина сбоя при статусе `failed`
+            minutesRefunded:
+              type: boolean
+              description: Обработка не удалась, минуты за встречу вернули на счёт
 
     CreateMeetingRequest:
       type: object
@@ -846,6 +1580,7 @@ components:
         durationSec:
           type: integer
           minimum: 1
+          description: Короче 15 секунд — 422 `recording_too_short`, минуты не списываются
           examples: [1934]
         marks:
           type: array
@@ -853,6 +1588,10 @@ components:
             type: integer
             minimum: 0
           default: []
+        language:
+          type: string
+          enum: [ru, en, auto]
+          description: Язык записи; `auto` — определить автоматически, не передан — язык сервера по умолчанию
 
     MeetingStatusResponse:
       type: object
@@ -876,8 +1615,12 @@ components:
         updatedAt:
           type: string
           format: date-time
+        minutesRefunded:
+          type: boolean
+          description: Обработка не удалась, минуты за встречу вернули на счёт
 
     # ------------------------------------------------------------ transcript
+
     Speaker:
       type: object
       required: [id, name, colorIndex]
@@ -944,6 +1687,40 @@ components:
           description: Принятые решения, по одному на элемент
           items:
             type: string
+        topics:
+          type: array
+          description: Подробный протокол — обсуждённые темы по порядку
+          items:
+            $ref: '#/components/schemas/SummaryTopic'
+
+    SummaryTopic:
+      type: object
+      required: [title, summary]
+      properties:
+        title:
+          type: string
+          examples: [Воронка продаж за неделю]
+        summary:
+          type: string
+          description: Что обсудили и к чему пришли, 2–5 предложений
+
+    # ------------------------------------------------------------ documents
+    MeetingDocument:
+      type: object
+      required: [id, filename, charCount, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+          examples: [Регламент закупок.pdf]
+        charCount:
+          type: integer
+          description: Сколько символов текста извлечено
+        createdAt:
+          type: string
+          format: date-time
 
     # ------------------------------------------------------------ tasks
     Task:
@@ -1002,7 +1779,7 @@ components:
 
     TaskPatch:
       type: object
-      description: Все поля необязательны; передаются только изменяемые.
+      description: Пропущенные поля не изменяются. Передайте null в assignee или dueDate, чтобы убрать исполнителя или срок.
       properties:
         title:
           type: string
